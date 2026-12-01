@@ -28,7 +28,6 @@
     <div class="nav-section">Clientes</div>
     <div class="nav-item" onclick="irA('clientes')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Clientes</div>
     <div class="nav-item" onclick="irA('recompras')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Recompras</div>
-    <div class="nav-item" onclick="irA('aviso')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Aviso 9–11 nov <span style="font-size:9px;background:#d97706;color:#fff;border-radius:4px;padding:1px 5px;margin-left:2px">TEMP</span></div>
     <div class="nav-item" onclick="irA('migracion')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>Migración</div>
     <div class="nav-item" onclick="irA('inactivos')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>Dejaron de comprar</div>
     <div class="nav-item" onclick="irA('analisis')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8v8"/></svg>Análisis clientes</div>
@@ -383,34 +382,6 @@ Vamos Argentina!</div>
   </div>
 </div>
 
-<!-- AVISO TEMPORAL (nov 2026): sin logistica lunes 9, martes 10 y miercoles 11 por la visita del Papa.
-     Lista: clientes que compraron entre el 6 y el 14 de octubre y todavia no compraron en noviembre.
-     Se recalcula en vivo desde la hoja Ventas, asi que el que vuelve a comprar sale solo.
-     Borrar esta seccion (pagina, item del menu y bloque JS "AVISO TEMPORAL") despues del 12/11. -->
-<div class="page" id="page-aviso">
-  <div class="card" style="border-left:4px solid #d97706">
-    <div class="card-title" style="color:#d97706">Sin reparto lunes 9, martes 10 y miércoles 11</div>
-    <div style="font-size:13px;color:var(--gris-dark);line-height:1.5">Clientes que compraron entre el <b>6 y el 14 de octubre</b> y todavía <b>no compraron en noviembre</b>. El botón WA abre el chat con el mensaje armado con su nombre y el alimento que llevó. Al tocar WA el cliente pasa solo a <b>Enviados</b>; si al final no lo mandaste, lo volvés desde ahí con <b>Deshacer</b>. Si un cliente compra, desaparece solo de la lista.</div>
-    <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">
-      <button class="btn btn-primary" onclick="apCargar()">Actualizar</button>
-      <span class="conn-status conn-err" id="ap-status">Sin cargar</span>
-    </div>
-  </div>
-  <div class="metrics-grid" id="ap-metrics"></div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px" id="ap-filtros">
-    <button class="btn btn-primary" data-apf="pend" onclick="apFiltro('pend')">Por mandar</button>
-    <button class="btn" data-apf="volv" onclick="apFiltro('volv')">Volvieron a fin de oct</button>
-    <button class="btn" data-apf="env" onclick="apFiltro('env')">Notificados</button>
-    <button class="btn" data-apf="all" onclick="apFiltro('all')">Todos</button>
-  </div>
-  <div class="card">
-    <div class="table-wrap">
-      <div class="table-head" style="grid-template-columns:1.2fr 1fr 1.4fr 70px 150px"><span>Cliente</span><span>Zona</span><span>Llevó en octubre</span><span>Fecha</span><span>Acción</span></div>
-      <div class="table-body" id="ap-tabla" style="max-height:none"></div>
-    </div>
-  </div>
-</div>
-
 <!-- MIGRACION: clientes que compraron por Flex Meli y ya hicieron su primera compra directa, en seguimiento hasta la segunda compra -->
 <div class="page" id="page-migracion">
   <div class="conn-card">
@@ -559,38 +530,6 @@ Muchas gracias!</div>
 </div>
 
 <div class="page" id="page-envios">
-  <div class="card" id="aus-card" style="margin-bottom:16px;border-left:4px solid #d97706">
-    <div class="card-title" style="color:#d97706;margin:0 0 8px">Aviso de ausencia</div>
-    <div style="font-size:13px;color:var(--gris-dark);line-height:1.5;margin-bottom:12px">Solo canal directo (Ventas) — Flex Meli no se mezcla con recompra, como el resto del panel. Por default muestra a quienes tienen la recompra vencida o próxima y compraron en los últimos 60 días (un universo chico, no para mandar WhatsApp a todo el historial). El botón WA abre el chat con el mensaje de abajo y lo marca como avisado solo. Cliente nuevo o de Flex Meli que haga falta avisar: agregalo a mano al final.</div>
-    <div class="btn-row" style="margin-bottom:10px;align-items:flex-end">
-      <div class="filtro-group"><label>Desde</label><input type="date" id="aus-desde" class="hr-in" onchange="ausFechaCambio()"></div>
-      <div class="filtro-group"><label>Hasta</label><input type="date" id="aus-hasta" class="hr-in" onchange="ausFechaCambio()"></div>
-      <button class="btn" onclick="ausCargarClientes()" style="align-self:flex-end">Actualizar compradores</button>
-      <span style="font-size:12px;padding:4px 12px;border-radius:20px;background:#dbeafe;color:#1d4ed8;font-weight:500" id="aus-status">Cargando…</span>
-    </div>
-    <textarea class="hr-in aus-msg" id="aus-msg" onchange="ausGuardarTpl()"></textarea>
-
-    <div class="results-header" style="margin-top:14px">
-      <div class="card-title" style="margin:0;font-size:13px">Compradores</div>
-      <div class="btn-row">
-        <input class="hr-in" id="aus-buscar" placeholder="Buscar por nombre" oninput="ausFiltrar()">
-        <div class="filtro-group"><label>Estado</label><select id="aus-filtro" onchange="ausFiltrar()"><option value="pendiente">Sin avisar</option><option value="todos">Todos</option><option value="avisado">Ya avisado</option></select></div>
-        <label style="font-size:12px;display:flex;gap:6px;align-items:center;align-self:center"><input type="checkbox" id="aus-solo-urgentes" checked onchange="ausFiltrar()"> Solo recompra próxima/vencida</label>
-        <span style="font-size:12px;padding:4px 12px;border-radius:20px;background:#dbeafe;color:#1d4ed8;font-weight:500;align-self:center" id="aus-count">0</span>
-      </div>
-    </div>
-    <div class="table-wrap" id="aus-wrap" style="margin-top:8px">
-      <div class="table-head" style="grid-template-columns:1fr 100px 120px 90px 80px"><span>Cliente</span><span>Última compra</span><span>Telefono</span><span>Avisado</span><span>WA</span></div>
-      <div class="table-body" id="aus-table" style="max-height:360px"></div>
-    </div>
-
-    <div class="hr-add" style="grid-template-columns:1.2fr 1fr auto;margin-top:12px">
-      <input class="hr-in" id="aus-add-nombre" placeholder="Cliente nuevo (no está en la lista)">
-      <input class="hr-in" id="aus-add-tel" placeholder="Teléfono">
-      <button class="btn" onclick="ausAgregarManual()">+ Agregar a la lista</button>
-    </div>
-  </div>
-
   <div class="metrics-grid" id="env-metrics">
     <div class="metric"><div class="metric-label">Compras hoy (directo)</div><div class="metric-value" id="env-m-total">0</div></div>
     <div class="metric"><div class="metric-label">Avisados directo</div><div class="metric-value" style="color:var(--verde-claro)" id="env-m-avisados">0</div></div>
@@ -862,7 +801,7 @@ Vamos Argentina!</div>
 
   </div>
 </div>
-<script src="js/core.js?v=2"></script>
+<script src="js/core.js?v=3"></script>
 <script src="js/vete.js?v=1"></script>
 <script src="js/finanzas.js?v=1"></script>
 <script src="js/ventas.js?v=1"></script>
@@ -876,7 +815,6 @@ Vamos Argentina!</div>
 <script src="js/analisis-clientes.js?v=1"></script>
 <script src="js/hoja-ruta.js?v=1"></script>
 <script src="js/precios.js?v=1"></script>
-<script src="js/ausencia.js?v=11"></script>
 </body>
 </html>
 
