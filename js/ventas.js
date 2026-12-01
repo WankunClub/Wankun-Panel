@@ -165,6 +165,7 @@ async function seriesCargarML(){
   }catch(e){console.log('Series ML:',e);}
   SER_ML_CARGANDO=false;
   seriesRender();
+  try{baseRender();}catch(e){console.log('Base:',e);}
 }
 function serPeriodos(per){
   const hoy=new Date();hoy.setHours(0,0,0,0);
@@ -294,16 +295,24 @@ function seriesComparativo(med,dim){
 
 // ── LÍNEA BASE (método Adri): promedio de 12–18 meses ± 3 desvíos, con tendencia ──
 // Se mide por día de venta para poder comparar el mes en curso (incompleto) con los cerrados.
-function baseMeses(med){
+function baseMeses(med,canal){
   const m={};
-  SER_DIR.forEach(r=>{const k=r.f.getFullYear()+'-'+String(r.f.getMonth()+1).padStart(2,'0');if(!m[k])m[k]={v:0,dias:new Set()};m[k].v+=med==='kg'?r.kg:r.fac;m[k].dias.add(r.f.getDate());});
+  const rows=canal==='Mercado Libre'?SER_ML:SER_DIR;
+  rows.forEach(r=>{const k=r.f.getFullYear()+'-'+String(r.f.getMonth()+1).padStart(2,'0');if(!m[k])m[k]={v:0,dias:new Set()};m[k].v+=med==='kg'?r.kg:r.fac;m[k].dias.add(r.f.getDate());});
   return Object.keys(m).sort().map(k=>({k,v:m[k].v,dias:m[k].dias.size,pd:m[k].v/m[k].dias.size}));
 }
 function baseRender(){
   const el=document.getElementById('base-chart');if(!el||!SER_DIR.length)return;
   const med=document.getElementById('base-medida').value;
+  const canalSel=document.getElementById('base-canal');
+  if(canalSel){
+    const esFac=med==='fac';
+    Array.from(canalSel.options).forEach(o=>{o.disabled=esFac&&o.value!=='Directo';});
+    if(esFac)canalSel.value='Directo';
+  }
+  const canal=canalSel?canalSel.value:'Directo';
   const hoy=new Date(),kHoy=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0');
-  const M=baseMeses(med);
+  const M=baseMeses(med,canal);
   const cerr=M.filter(x=>x.k!==kHoy&&x.dias>=15).slice(-18);   // meses cerrados completos, máx. 18
   const act=M.find(x=>x.k===kHoy);
   if(cerr.length<4){el.innerHTML='';return;}
@@ -345,7 +354,7 @@ function baseRender(){
   svg+='</svg>';
   el.innerHTML='<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--gris-dark);margin-bottom:6px"><span><span style="display:inline-block;width:14px;height:3px;background:#1d3557;vertical-align:3px"></span> Real por día de venta</span><span><span style="display:inline-block;width:14px;border-top:2px dashed #6c757d;vertical-align:3px"></span> Esperado (tendencia)</span><span><span style="display:inline-block;width:10px;height:10px;background:#74c69d;opacity:.4;vertical-align:-1px"></span> Banda normal ± 3 desvíos</span><span>Punto blanco = mes en curso</span></div>'+svg;
   const nota=document.getElementById('base-nota');
-  if(nota)nota.innerHTML='Base: '+n+' meses cerrados (los últimos, hasta 18). Se mide <b>por día de venta</b> para poder comparar el mes en curso con los cerrados. Como el negocio viene creciendo, el promedio se calcula sobre la línea de tendencia (crece '+fv(b)+' por día cada mes) y los desvíos se miden contra esa línea. Con promedio plano, sin tendencia, la banda daría '+fv(Math.max(0,my-3*sdPlano))+' a '+fv(my+3*sdPlano)+', tan ancha que nada sale de ella. Regla de Adri: si varios meses seguidos quedan fuera de la banda, el comportamiento cambió y hay que recalcular. Solo canal directo.';
+  if(nota)nota.innerHTML='Base: '+n+' meses cerrados (los últimos, hasta 18). Se mide <b>por día de venta</b> para poder comparar el mes en curso con los cerrados. Como el negocio viene creciendo, el promedio se calcula sobre la línea de tendencia (crece '+fv(b)+' por día cada mes) y los desvíos se miden contra esa línea. Con promedio plano, sin tendencia, la banda daría '+fv(Math.max(0,my-3*sdPlano))+' a '+fv(my+3*sdPlano)+', tan ancha que nada sale de ella. Regla de Adri: si varios meses seguidos quedan fuera de la banda, el comportamiento cambió y hay que recalcular. '+(med==='fac'?'En pesos solo hay dato de canal directo (Mercado Libre no registra $).':'Canal: '+canal+'.');
 }
 
 // ── CLIENTES: a quién le tocaba volver este mes y si volvió ─────────────────
