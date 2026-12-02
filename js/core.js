@@ -81,6 +81,27 @@ function mediana(arr){
   return s.length%2!==0?s[mid]:Math.round((s[mid-1]+s[mid])/2);
 }
 
+// Periodo de recompra a partir de fechas de compra ordenadas ascendente. Cascada (2/12) para que
+// un mes salteado no distorsione el periodo calculado -> se aplica en orden, no se promedia:
+// 1) muestra minima: con menos de 5 compras no hay periodo propio confiable, queda para el
+//    chequeo manual de respaldo (25+ dias) en vez de inventar una frecuencia poco solida.
+// 2) exclusion de outliers: un intervalo que sea 2x o mas la mediana de referencia (ej. el mes
+//    salteado) se descarta antes de calcular, no entra ni como dato "raro pero valido".
+// 3) ventana de compras recientes: se toman los ultimos intervalos ya limpios de outliers, para
+//    no quedar anclado para siempre a un bache viejo pero si reflejar un cambio de ritmo real.
+// 4) mediana final sobre ese set ya filtrado y acotado.
+function calcularFrecuencia(fechas){
+  if(!fechas||fechas.length<5)return null;
+  const diffs=[];
+  for(let i=1;i<fechas.length;i++){const d=Math.floor((fechas[i]-fechas[i-1])/(1000*60*60*24));if(d>0&&d<200)diffs.push(d);}
+  if(diffs.length<4)return null;
+  const medRef=mediana(diffs);
+  const limpios=diffs.filter(d=>d<=medRef*2);
+  if(!limpios.length)return null;
+  const ventana=limpios.slice(-6);
+  return mediana(ventana);
+}
+
 function getCol(r,...keys){
   for(const k of keys){
     if(r[k]!==undefined&&r[k]!==null&&r[k]!=='')return r[k];

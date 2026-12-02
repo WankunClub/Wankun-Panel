@@ -61,8 +61,7 @@ async function avConectar(){
       const telN=normTel(c.telefono);
       const flexFechas=(telN&&flexFechasPorTel[telN])?flexFechasPorTel[telN]:(flexFechasPorNombre[c.nombre.toLowerCase()]||[]);
       const todasFechas=[...c.compras.map(x=>x.fecha),...flexFechas].sort((a,b)=>a-b);
-      let freq=null;
-      if(todasFechas.length>=2){const diffs=[];for(let i=1;i<todasFechas.length;i++){const d=Math.floor((todasFechas[i]-todasFechas[i-1])/(1000*60*60*24));if(d>0&&d<200)diffs.push(d);}if(diffs.length)freq=mediana(diffs);}
+      let freq=calcularFrecuencia(todasFechas);
       let prox=null,estado='sin_datos';
       if(freq){prox=freq-dias;if(prox<-5)estado='vencido';else if(prox<=5)estado='proximo';else estado='ok';}
       else{if(dias>45)estado='vencido';else if(dias>38)estado='proximo';else estado='ok';}
@@ -82,8 +81,7 @@ async function avConectar(){
         const fechasP=porProducto[p].slice().sort((a,b)=>a-b);
         const ultimaP=fechasP[fechasP.length-1];
         const diasP=Math.floor((hoy-ultimaP)/(1000*60*60*24));
-        let freqP=null;
-        if(fechasP.length>=2){const diffsP=[];for(let i=1;i<fechasP.length;i++){const d=Math.floor((fechasP[i]-fechasP[i-1])/(1000*60*60*24));if(d>0&&d<200)diffsP.push(d);}if(diffsP.length)freqP=mediana(diffsP);}
+        let freqP=calcularFrecuencia(fechasP);
         return{producto:p,freq:freqP,ultima:ultimaP,dias:diasP,prox:freqP?freqP-diasP:null,nCompras:fechasP.length};
       });
       // El producto "conductor" para Preparar stock: entre los que ya tienen ciclo propio

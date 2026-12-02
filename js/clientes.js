@@ -130,12 +130,7 @@ async function clVerFicha(nombre){
   const fmtCorta=f=>f&&!isNaN(f)?f.toLocaleDateString('es-AR',{day:'numeric',month:'short',year:'2-digit'}):null;
 
   // Frecuencia
-  let frecuencia=null;
-  if(fechas.length>=2){
-    const diffs=[];
-    for(let i=1;i<fechas.length;i++){const d=Math.floor((fechas[i]-fechas[i-1])/(1000*60*60*24));if(d>0&&d<200)diffs.push(d);}
-    if(diffs.length)frecuencia=mediana(diffs);
-  }
+  let frecuencia=calcularFrecuencia(fechas);
   const ultima=fechas.length?fechas[fechas.length-1]:null;
   const diasDesde=ultima?Math.floor((new Date()-ultima)/(1000*60*60*24)):null;
   const proxDias=frecuencia&&diasDesde!==null?frecuencia-diasDesde:null;
