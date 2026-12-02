@@ -49,8 +49,10 @@ def main():
     avisos, cambios_hoja = [], []
 
     # 1) Precios de los Royal atados a ML (Precios_Wankun, columnas R y S)
+    # Desde 2/12/2026 el precio de venta sale de la Lista de precios (costo real × 1,45 / 1,3 / 1,25).
+    # Con "precio_desde_ml": false ya no se pisa la Lista con el precio de ML.
     ml = {}
-    for r in prod:
+    for r in (prod if cfg.get('precio_desde_ml', True) else []):
         if len(r) > 18 and r[0] in ml_map:
             t, c = num(r[17]), num(r[18])
             if t and c:
