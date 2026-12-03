@@ -7,7 +7,7 @@ const SHEET_STOCK_ID  = "12tLzcCBqVcYRQcXJvqgoXnLl6sBUMdaqRxD1pjQt6Lo";
 const GID_MAP = {
   // Sheet Ventas original
   "Ventas":    "1367093791",
-  "Flex%20meli": "1280177385",
+  "Flex meli": "1280177385",
   // Sheet Stock nuevo
   "Stock":         "0",
   "Meli":          "347057047",
