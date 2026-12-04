@@ -1,8 +1,10 @@
 // ── HOJA DE RUTA ──────────────────────────────────────────────────────────────
 // Arma la ruta del día con las ventas de esa fecha (Ventas = canal directo, Flex meli = envíos Flex).
+// Las paradas se reparten entre dos hojas de ruta (Nacho / Santi), cada una con su propio orden.
 // Las paradas, su orden y las correcciones se guardan en este navegador, por fecha.
 // Coordenadas exactas del pin de Wankun Club (la dirección escrita Google la ubica mal, en Highland Park)
 const HR_ORIGEN='-34.4447773,-58.7654003';
+const HR_NOMBRES={nacho:'Nacho',santi:'Santi'};
 let hrFecha='',hrParadas=[],hrClientes={},hrCargando=false;
 function hrHoyISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function hrEsc(t){return(t==null?'':String(t)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -10,17 +12,42 @@ function hrNorm(t){return(t||'').toString().toLowerCase().normalize('NFD').repla
 function hrMismaFecha(s){const f=parseFecha(s);if(!f)return false;const[y,m,d]=hrFecha.split('-').map(Number);return f.getFullYear()===y&&f.getMonth()===m-1&&f.getDate()===d;}
 function hrFmtFecha(f){const[y,m,d]=f.split('-');return d+'/'+m+'/'+y;}
 function hrKey(){return 'wankun_ruta_'+hrFecha;}
-function hrGuardar(){try{localStorage.setItem(hrKey(),JSON.stringify({paradas:hrParadas,vuelta:document.getElementById('hr-vuelta').checked}));}catch(e){}}
-function hrLeer(){try{const raw=localStorage.getItem(hrKey());if(raw){const s=JSON.parse(raw);hrParadas=Array.isArray(s.paradas)?s.paradas:[];document.getElementById('hr-vuelta').checked=s.vuelta!==false;return;}}catch(e){}hrParadas=[];document.getElementById('hr-vuelta').checked=true;}
+function hrGuardar(){try{localStorage.setItem(hrKey(),JSON.stringify({paradas:hrParadas,vueltaNacho:document.getElementById('hr-vuelta-nacho').checked,vueltaSanti:document.getElementById('hr-vuelta-santi').checked}));}catch(e){}}
+function hrLeer(){
+  const vn=document.getElementById('hr-vuelta-nacho'),vs=document.getElementById('hr-vuelta-santi');
+  try{const raw=localStorage.getItem(hrKey());if(raw){const s=JSON.parse(raw);hrParadas=Array.isArray(s.paradas)?s.paradas:[];
+    vn.checked=s.vueltaNacho!==undefined?s.vueltaNacho:(s.vuelta!==false);
+    vs.checked=s.vueltaSanti!==undefined?s.vueltaSanti:(s.vuelta!==false);
+    return;}}catch(e){}
+  hrParadas=[];vn.checked=true;vs.checked=true;
+}
 const HR_REP_KEY='wankun_ruta_reparto';
 function hrRepMem(){try{return JSON.parse(localStorage.getItem(HR_REP_KEY)||'{}');}catch(e){return{};}}
 function hrRepRecordar(nombre,v){try{const m=hrRepMem();m[hrNorm(nombre)]=v;localStorage.setItem(HR_REP_KEY,JSON.stringify(m));}catch(e){}}
 function hrRepInicial(p){return hrRepMem()[hrNorm(p.nombre)]===true;}
+const HR_ASIG_KEY='wankun_ruta_asignado';
+function hrAsigMem(){try{return JSON.parse(localStorage.getItem(HR_ASIG_KEY)||'{}');}catch(e){return{};}}
+function hrAsigRecordar(nombre,quien){try{const m=hrAsigMem();if(quien)m[hrNorm(nombre)]=quien;else delete m[hrNorm(nombre)];localStorage.setItem(HR_ASIG_KEY,JSON.stringify(m));}catch(e){}}
+function hrAsigInicial(p){return hrAsigMem()[hrNorm(p.nombre)]||null;}
 function hrPropias(){return hrParadas.filter(p=>p.reparto);}
-function hrOrdenar(){hrParadas=[...hrParadas.filter(x=>x.reparto),...hrParadas.filter(x=>!x.reparto)];}
-function hrReparto(i,v){const p=hrParadas[i];p.reparto=v;hrRepRecordar(p.nombre,v);
-  if(v){hrParadas.splice(i,1);const n=hrPropias().length;hrParadas.splice(n,0,p);}else hrOrdenar();
-  hrGuardar();hrRender();}
+function hrDe(quien){return hrParadas.filter(p=>p.reparto&&p.asignado===quien);}
+function hrOrdenar(){
+  const nacho=hrParadas.filter(p=>p.reparto&&p.asignado==='nacho');
+  const santi=hrParadas.filter(p=>p.reparto&&p.asignado==='santi');
+  const sinAsig=hrParadas.filter(p=>p.reparto&&!p.asignado);
+  const afuera=hrParadas.filter(p=>!p.reparto);
+  hrParadas=[...nacho,...santi,...sinAsig,...afuera];
+}
+function hrReparto(i,v){
+  const p=hrParadas[i];p.reparto=v;hrRepRecordar(p.nombre,v);
+  if(v&&!p.asignado)p.asignado=hrAsigInicial(p);
+  hrOrdenar();hrGuardar();hrRender();
+}
+function hrAsignar(i,quien){
+  const p=hrParadas[i];p.asignado=(p.asignado===quien)?null:quien;
+  hrAsigRecordar(p.nombre,p.asignado);
+  hrOrdenar();hrGuardar();hrRender();
+}
 function hrInit(){
   const inp=document.getElementById('hr-fecha');
   if(!hrFecha){hrFecha=hrHoyISO();inp.value=hrFecha;hrLeer();hrRender();if(!hrParadas.length)hrTraer();}
@@ -54,7 +81,7 @@ async function hrTraer(){
       vistos[k]={id:k,fuente:'flex',nombre,direccion:(r['DIRECCION']||r['Direccion']||'').trim(),localidad:(r['LOCALIDAD']||'').trim(),alimento:prod};nuevas.push(vistos[k]);
     });
     const ya=new Set(hrParadas.map(p=>p.id));
-    nuevas.forEach(p=>{if(!ya.has(p.id)){p.reparto=hrRepInicial(p);hrParadas.push(p);agregadas++;}});
+    nuevas.forEach(p=>{if(!ya.has(p.id)){p.reparto=hrRepInicial(p);p.asignado=p.reparto?hrAsigInicial(p):null;hrParadas.push(p);agregadas++;}});
     hrOrdenar();
     hrGuardar();
   }catch(e){error='No se pudieron leer las planillas. Probá de nuevo en un rato.';}
@@ -65,18 +92,28 @@ function hrAutocompletar(){const n=document.getElementById('hr-n-nombre').value.
 function hrAgregar(){
   const g=id=>document.getElementById(id);const nombre=g('hr-n-nombre').value.trim();
   if(!nombre&&!g('hr-n-dir').value.trim()){g('hr-n-nombre').focus();return;}
-  hrParadas.push({id:'m:'+Date.now(),fuente:'manual',nombre:nombre||'(sin nombre)',direccion:g('hr-n-dir').value.trim(),localidad:g('hr-n-loc').value.trim(),alimento:g('hr-n-ali').value.trim()});
-  hrParadas[hrParadas.length-1].reparto=true;hrOrdenar();
+  const p={id:'m:'+Date.now(),fuente:'manual',nombre:nombre||'(sin nombre)',direccion:g('hr-n-dir').value.trim(),localidad:g('hr-n-loc').value.trim(),alimento:g('hr-n-ali').value.trim(),reparto:true};
+  p.asignado=hrAsigInicial(p);
+  hrParadas.push(p);hrOrdenar();
   ['hr-n-nombre','hr-n-dir','hr-n-loc','hr-n-ali'].forEach(id=>g(id).value='');
   hrGuardar();hrRender();g('hr-n-nombre').focus();
 }
-function hrMover(i,d){const j=i+d;if(j<0||j>=hrParadas.length||!hrParadas[i].reparto||!hrParadas[j].reparto)return;const t=hrParadas[i];hrParadas[i]=hrParadas[j];hrParadas[j]=t;hrGuardar();hrRender();}
+function hrMoverQuien(quien,j,d){
+  const lista=hrDe(quien);const k=j+d;if(k<0||k>=lista.length)return;
+  const a=lista[j],b=lista[k];
+  const ia=hrParadas.indexOf(a),ib=hrParadas.indexOf(b);
+  if(ia<0||ib<0)return;
+  hrParadas[ia]=b;hrParadas[ib]=a;
+  hrGuardar();hrRender();
+}
 function hrQuitar(i){const p=hrParadas[i];if(!confirm('¿Sacar a '+p.nombre+' de la ruta?'))return;hrParadas.splice(i,1);hrGuardar();hrRender();}
-function hrEditar(i,campo,valor){hrParadas[i][campo]=valor;hrGuardar();hrRenderHoja();}
+function hrEditar(i,campo,valor){hrParadas[i][campo]=valor;hrGuardar();hrRenderHojas();}
 function hrDirMaps(p){return[p.direccion,p.localidad,'Buenos Aires, Argentina'].filter(Boolean).join(', ');}
-function hrLinksMaps(){
-  const pts=[HR_ORIGEN,...hrPropias().filter(p=>p.direccion||p.localidad).map(hrDirMaps)];
-  if(document.getElementById('hr-vuelta').checked)pts.push(HR_ORIGEN);
+function hrLinksMaps(quien){
+  const lista=hrDe(quien);
+  const pts=[HR_ORIGEN,...lista.filter(p=>p.direccion||p.localidad).map(hrDirMaps)];
+  const vuelta=document.getElementById('hr-vuelta-'+quien);
+  if(vuelta&&vuelta.checked)pts.push(HR_ORIGEN);
   const links=[];let i=0;
   while(i<pts.length-1){
     const seg=pts.slice(i,i+11); // origen + 9 paradas intermedias + destino
@@ -89,37 +126,59 @@ function hrLinksMaps(){
 function hrRender(msg){
   const el=document.getElementById('hr-lista');
   const fuenteTxt={directo:'Directo',flex:'Flex',manual:'A mano'};
+  const nList=hrDe('nacho'),sList=hrDe('santi');
   let h=msg?'<div class="hr-help" style="color:var(--verde);font-weight:600">'+hrEsc(msg)+'</div>':'';
   if(!hrParadas.length){h+='<div class="hr-vacio">Todavía no hay entregas para el '+hrFmtFecha(hrFecha)+'.</div>';}
-  else{const np=hrPropias().length,nl=hrParadas.length-np;h+='<div class="hr-help">Tildá <b>Reparto</b> en las que llevamos nosotros. <b>'+np+'</b> en el recorrido · <b>'+nl+'</b> afuera (logística). El Panel se acuerda de cada cliente para la próxima.</div>';
-  let n=0;h+=hrParadas.map((p,i)=>(!p.reparto&&(i===0||hrParadas[i-1].reparto)?'<div class="hr-sep">Sin tildar — no entran en el recorrido</div>':'')+'<div class="hr-row'+(p.reparto?'':' hr-log')+'"><div class="hr-num">'+(p.reparto?(++n):'—')+'</div>'+
-    '<div class="hr-nomwrap"><span class="hr-nom">'+hrEsc(p.nombre)+'</span><span class="hr-src '+p.fuente+'">'+fuenteTxt[p.fuente]+'</span></div>'+
-    '<input class="hr-in'+(p.direccion?'':' hr-falta')+'" value="'+hrEsc(p.direccion)+'" placeholder="Falta dirección" onchange="hrEditar('+i+',\'direccion\',this.value);this.classList.toggle(\'hr-falta\',!this.value)">'+
-    '<input class="hr-in" value="'+hrEsc(p.localidad)+'" placeholder="Localidad" onchange="hrEditar('+i+',\'localidad\',this.value)">'+
-    '<input class="hr-in'+(p.alimento?'':' hr-falta')+'" value="'+hrEsc(p.alimento)+'" placeholder="Falta alimento" onchange="hrEditar('+i+',\'alimento\',this.value);this.classList.toggle(\'hr-falta\',!this.value)">'+
-    '<div class="hr-acc"><label class="hr-logchk" title="La llevamos nosotros"><input type="checkbox" '+(p.reparto?'checked':'')+' onchange="hrReparto('+i+',this.checked)"> Reparto</label>'+(!p.reparto?'':'<button title="Subir" onclick="hrMover('+i+',-1)">↑</button><button title="Bajar" onclick="hrMover('+i+',1)">↓</button>')+'<button class="del" title="Sacar" onclick="hrQuitar('+i+')">✕</button></div></div>').join('');}
+  else{
+    const sinAsig=hrParadas.filter(p=>p.reparto&&!p.asignado).length,nl=hrParadas.length-hrPropias().length;
+    h+='<div class="hr-help">Tildá <b>Reparto</b> en las que llevamos nosotros y asigná a <b>Nacho</b> o <b>Santi</b>. <b>'+nList.length+'</b> para Nacho · <b>'+sList.length+'</b> para Santi'+(sinAsig?' · <b>'+sinAsig+'</b> sin asignar':'')+' · <b>'+nl+'</b> afuera (logística). El Panel se acuerda de cada cliente para la próxima.</div>';
+    h+=hrParadas.map((p,i)=>{
+      let num,numClass;
+      if(!p.reparto){num='—';numClass='hr-log';}
+      else if(!p.asignado){num='?';numClass='hr-pendiente';}
+      else{const lista=p.asignado==='nacho'?nList:sList;num=lista.indexOf(p)+1;numClass=p.asignado==='nacho'?'n':'s';}
+      let asig='';
+      if(p.reparto){
+        asig='<div class="hr-asig"><button class="hr-asig-btn'+(p.asignado==='nacho'?' active n':'')+'" onclick="hrAsignar('+i+',\'nacho\')">Nacho</button><button class="hr-asig-btn'+(p.asignado==='santi'?' active s':'')+'" onclick="hrAsignar('+i+',\'santi\')">Santi</button></div>';
+      }
+      let flechas='';
+      if(p.reparto&&p.asignado){
+        const lista=p.asignado==='nacho'?nList:sList;const li=lista.indexOf(p);
+        flechas='<button title="Subir" onclick="hrMoverQuien(\''+p.asignado+'\','+li+',-1)">↑</button><button title="Bajar" onclick="hrMoverQuien(\''+p.asignado+'\','+li+',1)">↓</button>';
+      }
+      return(!p.reparto&&(i===0||hrParadas[i-1].reparto)?'<div class="hr-sep">Sin tildar — no entran en el recorrido</div>':'')+
+        '<div class="hr-row'+(p.reparto?'':' hr-log')+'"><div class="hr-num '+numClass+'">'+num+'</div>'+
+        '<div class="hr-nomwrap"><span class="hr-nom">'+hrEsc(p.nombre)+'</span><span class="hr-src '+p.fuente+'">'+fuenteTxt[p.fuente]+'</span></div>'+
+        '<input class="hr-in'+(p.direccion?'':' hr-falta')+'" value="'+hrEsc(p.direccion)+'" placeholder="Falta dirección" onchange="hrEditar('+i+',\'direccion\',this.value);this.classList.toggle(\'hr-falta\',!this.value)">'+
+        '<input class="hr-in" value="'+hrEsc(p.localidad)+'" placeholder="Localidad" onchange="hrEditar('+i+',\'localidad\',this.value)">'+
+        '<input class="hr-in'+(p.alimento?'':' hr-falta')+'" value="'+hrEsc(p.alimento)+'" placeholder="Falta alimento" onchange="hrEditar('+i+',\'alimento\',this.value);this.classList.toggle(\'hr-falta\',!this.value)">'+
+        asig+
+        '<div class="hr-acc"><label class="hr-logchk" title="La llevamos nosotros"><input type="checkbox" '+(p.reparto?'checked':'')+' onchange="hrReparto('+i+',this.checked)"> Reparto</label>'+flechas+'<button class="del" title="Sacar" onclick="hrQuitar('+i+')">✕</button></div></div>';
+    }).join('');
+  }
   el.innerHTML=h;
-  hrRenderHoja();
+  hrRenderHojas();
 }
-function hrRenderHoja(){
-  const card=document.getElementById('hr-hoja-card');
-  const P=hrPropias();if(!P.length){card.style.display='none';return;}
+function hrRenderHojas(){['nacho','santi'].forEach(hrRenderHoja);}
+function hrRenderHoja(quien){
+  const card=document.getElementById('hr-hoja-card-'+quien);
+  const P=hrDe(quien);if(!P.length){card.style.display='none';return;}
   card.style.display='block';
-  const links=hrLinksMaps();
-  document.getElementById('hr-maps').innerHTML=links.map((u,i)=>'<a class="hr-maps-btn" href="'+u+'" target="_blank" rel="noopener">Abrir en Google Maps'+(links.length>1?' — tramo '+(i+1):'')+'</a>').join('');
-  document.getElementById('hr-hoja').innerHTML='<div class="hr-help">'+hrFmtFecha(hrFecha)+' · '+P.length+' paradas · salida desde Alta Golf Gracia 1984</div>'+
+  const links=hrLinksMaps(quien);
+  document.getElementById('hr-maps-'+quien).innerHTML=links.map((u,i)=>'<a class="hr-maps-btn" href="'+u+'" target="_blank" rel="noopener">Abrir en Google Maps'+(links.length>1?' — tramo '+(i+1):'')+'</a>').join('');
+  document.getElementById('hr-hoja-'+quien).innerHTML='<div class="hr-help">'+hrFmtFecha(hrFecha)+' · '+P.length+' paradas · salida desde Alta Golf Gracia 1984</div>'+
     P.map((p,i)=>'<div class="hr-stop"><div class="n">'+(i+1)+'</div><div><b>'+hrEsc(p.nombre)+'</b><div class="a">'+hrEsc([p.direccion,p.localidad].filter(Boolean).join(', ')||'Falta dirección')+'</div><div class="f">'+hrEsc(p.alimento||'Falta alimento')+'</div></div></div>').join('');
 }
-function hrTexto(){
-  let t='HOJA DE RUTA – '+hrFmtFecha(hrFecha)+'\n\n';
-  hrPropias().forEach((p,i)=>{t+=(i+1)+'. '+p.nombre+'\n   '+([p.direccion,p.localidad].filter(Boolean).join(', ')||'(falta dirección)')+'\n   '+(p.alimento||'(falta alimento)')+'\n\n';});
+function hrTexto(quien){
+  let t='HOJA DE RUTA – '+HR_NOMBRES[quien]+' – '+hrFmtFecha(hrFecha)+'\n\n';
+  hrDe(quien).forEach((p,i)=>{t+=(i+1)+'. '+p.nombre+'\n   '+([p.direccion,p.localidad].filter(Boolean).join(', ')||'(falta dirección)')+'\n   '+(p.alimento||'(falta alimento)')+'\n\n';});
   return t.trim();
 }
-async function hrCopiar(){try{await navigator.clipboard.writeText(hrTexto());alert('Hoja de ruta copiada.');}catch(e){prompt('Copiá la hoja de ruta:',hrTexto());}}
-function hrImprimir(){
+async function hrCopiar(quien){try{await navigator.clipboard.writeText(hrTexto(quien));alert('Hoja de ruta de '+HR_NOMBRES[quien]+' copiada.');}catch(e){prompt('Copiá la hoja de ruta:',hrTexto(quien));}}
+function hrImprimir(quien){
   const w=window.open('','_blank');if(!w){alert('Habilitá las ventanas emergentes para imprimir.');return;}
-  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Hoja de ruta '+hrFmtFecha(hrFecha)+'</title><style>body{font-family:Arial,sans-serif;margin:24px;color:#111}h1{font-size:20px;margin:0 0 4px}p{color:#555;margin:0 0 16px;font-size:13px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #ccc;padding:8px 6px;text-align:left;vertical-align:top}th{font-size:11px;text-transform:uppercase;color:#555}td.n{font-weight:700;width:24px}</style></head><body><h1>Hoja de ruta — Wankun Club</h1><p>'+hrFmtFecha(hrFecha)+' · '+hrPropias().length+' paradas</p><table><tr><th>#</th><th>Cliente</th><th>Dirección</th><th>Alimento</th></tr>'+
-    hrPropias().map((p,i)=>'<tr><td class="n">'+(i+1)+'</td><td>'+hrEsc(p.nombre)+'</td><td>'+hrEsc([p.direccion,p.localidad].filter(Boolean).join(', '))+'</td><td>'+hrEsc(p.alimento)+'</td></tr>').join('')+'</table></body></html>');
+  const P=hrDe(quien);
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Hoja de ruta '+HR_NOMBRES[quien]+' '+hrFmtFecha(hrFecha)+'</title><style>body{font-family:Arial,sans-serif;margin:24px;color:#111}h1{font-size:20px;margin:0 0 4px}p{color:#555;margin:0 0 16px;font-size:13px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #ccc;padding:8px 6px;text-align:left;vertical-align:top}th{font-size:11px;text-transform:uppercase;color:#555}td.n{font-weight:700;width:24px}</style></head><body><h1>Hoja de ruta — '+HR_NOMBRES[quien]+' — Wankun Club</h1><p>'+hrFmtFecha(hrFecha)+' · '+P.length+' paradas</p><table><tr><th>#</th><th>Cliente</th><th>Dirección</th><th>Alimento</th></tr>'+
+    P.map((p,i)=>'<tr><td class="n">'+(i+1)+'</td><td>'+hrEsc(p.nombre)+'</td><td>'+hrEsc([p.direccion,p.localidad].filter(Boolean).join(', '))+'</td><td>'+hrEsc(p.alimento)+'</td></tr>').join('')+'</table></body></html>');
   w.document.close();w.focus();setTimeout(()=>w.print(),300);
 }
-

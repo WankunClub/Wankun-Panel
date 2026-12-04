@@ -515,17 +515,31 @@ Muchas gracias!</div>
     <div id="hr-lista" style="margin-top:14px"></div>
   </div>
 
-  <div class="card" id="hr-hoja-card" style="display:none">
-    <div class="results-header">
-      <div class="card-title" style="margin:0">Hoja de ruta</div>
-      <div class="btn-row">
-        <label style="font-size:12px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="hr-vuelta" checked onchange="hrGuardar();hrRender()"> Vuelvo al local</label>
-        <button class="btn" onclick="hrCopiar()">Copiar</button>
-        <button class="btn" onclick="hrImprimir()">Imprimir</button>
+  <div class="hr-hojas">
+    <div class="card" id="hr-hoja-card-nacho" style="display:none">
+      <div class="results-header">
+        <div class="card-title hr-hoja-titulo"><span>Hoja de ruta</span><span class="hr-asig-btn active n">Nacho</span></div>
+        <div class="btn-row">
+          <label style="font-size:12px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="hr-vuelta-nacho" checked onchange="hrGuardar();hrRenderHojas()"> Vuelvo al local</label>
+          <button class="btn" onclick="hrCopiar('nacho')">Copiar</button>
+          <button class="btn" onclick="hrImprimir('nacho')">Imprimir</button>
+        </div>
       </div>
+      <div id="hr-maps-nacho" class="btn-row" style="margin-bottom:12px"></div>
+      <div id="hr-hoja-nacho"></div>
     </div>
-    <div id="hr-maps" class="btn-row" style="margin-bottom:12px"></div>
-    <div id="hr-hoja"></div>
+    <div class="card" id="hr-hoja-card-santi" style="display:none">
+      <div class="results-header">
+        <div class="card-title hr-hoja-titulo"><span>Hoja de ruta</span><span class="hr-asig-btn active s">Santi</span></div>
+        <div class="btn-row">
+          <label style="font-size:12px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="hr-vuelta-santi" checked onchange="hrGuardar();hrRenderHojas()"> Vuelvo al local</label>
+          <button class="btn" onclick="hrCopiar('santi')">Copiar</button>
+          <button class="btn" onclick="hrImprimir('santi')">Imprimir</button>
+        </div>
+      </div>
+      <div id="hr-maps-santi" class="btn-row" style="margin-bottom:12px"></div>
+      <div id="hr-hoja-santi"></div>
+    </div>
   </div>
 </div>
 
@@ -813,7 +827,7 @@ Vamos Argentina!</div>
 <script src="js/stock.js?v=1"></script>
 <script src="js/stock-vivo.js?v=1"></script>
 <script src="js/analisis-clientes.js?v=1"></script>
-<script src="js/hoja-ruta.js?v=1"></script>
+<script src="js/hoja-ruta.js?v=2"></script>
 <script src="js/precios.js?v=1"></script>
 </body>
 </html>
