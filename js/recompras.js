@@ -18,7 +18,7 @@ async function avConectar(){
       let estado='ok';
       if(diasHastaRecompra!==null&&diasHastaRecompra<-2)estado='vencido';
       else if(diasHastaRecompra!==null&&diasHastaRecompra<=2)estado='proximo';
-      return{nombre:nom,localidad:r['LOCALIDAD']||'',direccion:r['DIRECCION']||'',telefono:tel,nCompras:1,ultima:ultimaFecha||(recompraFecha||null),dias:ultimaFecha?Math.floor((hoy-ultimaFecha)/(1000*60*60*24)):null,freq:null,prox:diasHastaRecompra,recompraFecha:recompraFecha||null,estado,ultimoProd:r['REFERNCIA']||'',fuente:'Flex Meli'};
+      return{nombre:nom,localidad:r['LOCALIDAD']||'',direccion:r['DIRECCION']||'',telefono:tel,nCompras:1,ultima:ultimaFecha||(recompraFecha||null),dias:ultimaFecha?Math.floor((hoy-ultimaFecha)/(1000*60*60*24)):null,freq:null,prox:diasHastaRecompra,recompraFecha:recompraFecha||null,estado,ultimoProd:getCol(r,'REFERNCIA','Alimento publicado ML'),fuente:'Flex Meli'};
     }).filter(Boolean);
     // Historial de compras Flex Meli por cliente, para cruzar con Ventas (mismo cliente, distinto canal)
     const normTel=t=>(t||'').toString().replace(/\D/g,'');

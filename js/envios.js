@@ -94,7 +94,7 @@ async function enviosFlexCargar(){
     if(!rsEsAyer(fecha))return;
     const nombre=(r['NOMBRE']||'').trim();if(!nombre)return;
     const tel=(r['TELEFONO']||'').toString().trim();
-    const articulo=r['REFERNCIA']||'';
+    const articulo=getCol(r,'REFERNCIA','Alimento publicado ML');
     const key=envFlexKey(tel,nombre);
     if(vistos[key])return;vistos[key]=true;
     lista.push({nombre,telefono:tel,articulo});
@@ -152,7 +152,7 @@ async function enviosFlexHoyCargar(){
     if(!enviosFlexHoyEsHoy(fecha))return;
     const nombre=(r['NOMBRE']||'').trim();if(!nombre)return;
     const tel=(r['TELEFONO']||'').toString().trim();
-    const articulo=r['REFERNCIA']||'';
+    const articulo=getCol(r,'REFERNCIA','Alimento publicado ML');
     const key=envFlexHoyKey(tel,nombre);
     if(vistos[key])return;vistos[key]=true;
     lista.push({nombre,telefono:tel,articulo});
@@ -209,7 +209,7 @@ async function enviosFlex25Cargar(){
     if(!enviosFlex25EsHoy(fecha))return;
     const nombre=(r['NOMBRE']||'').trim();if(!nombre)return;
     const tel=(r['TELEFONO']||'').toString().trim();
-    const articulo=r['REFERNCIA']||'';
+    const articulo=getCol(r,'REFERNCIA','Alimento publicado ML');
     const key=envFlex25Key(tel,nombre);
     if(vistos[key])return;vistos[key]=true;
     lista.push({nombre,telefono:tel,articulo});

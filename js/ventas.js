@@ -157,7 +157,7 @@ async function seriesCargarML(){
     SER_ML=[];
     fRows.forEach(r=>{
       const f=parseFecha(getCol(r,'Fecha compra','Fecha')||'');if(!f||isNaN(f)||f>hoy||f.getFullYear()<2025)return;
-      const ref=getCol(r,'REFERNCIA','REFERENCIA')||'';
+      const ref=getCol(r,'REFERNCIA','REFERENCIA','Alimento publicado ML')||'';
       const loc=getCol(r,'LOCALIDAD')||'';
       SER_ML.push({f,kg:serKgML(ref),fac:null,canal:'Mercado Libre',marca:/pro ?plan|\bpp\b/i.test(ref)?'Pro Plan':'Royal Canin',zona:zonaGrupo(loc),loc:capWords(normLoc(loc))||'Sin dato'});
     });

@@ -12,7 +12,7 @@ async function conectarClientes(){
       const art=[marca,prod].filter(Boolean).join(' - ');
       return{nombre:r['CLIENTE']||r['Cliente']||'',localidad:r['Barrio/Localidad']||r['Localidad']||'',direccion:r['Domicilio']||r['domicilio']||'',telefono:(r['TELEFONO']||'').toString().trim(),articulo:art,fecha:r['FECHA']||r['Fecha']||'',fac:parseFac(getCol(r,'Facturación','Facturacion',' Facturación')||0),kg:parseFloat((getCol(r,'kg')||0).toString().replace(',','.'))||0,fuente:'Directa',id:r['ID']||''};
     }).filter(r=>r.nombre);
-    const flex=fRows.map(r=>({nombre:r['NOMBRE']||'',localidad:r['LOCALIDAD']||'',direccion:r['DIRECCION']||r['Direccion']||'',telefono:(r['TELEFONO']||'').toString(),articulo:r['REFERNCIA']||'',fecha:r['Fecha compra']||'',recompraFlex:r['Recompra']||r['Recompra ']||r['recompra']||'',fac:0,kg:0,fuente:'Flex Meli'})).filter(r=>r.nombre);
+    const flex=fRows.map(r=>({nombre:r['NOMBRE']||'',localidad:r['LOCALIDAD']||'',direccion:r['DIRECCION']||r['Direccion']||'',telefono:(r['TELEFONO']||'').toString(),articulo:getCol(r,'REFERNCIA','Alimento publicado ML'),fecha:r['Fecha compra']||'',recompraFlex:r['Recompra']||r['Recompra ']||r['recompra']||'',fac:0,kg:0,fuente:'Flex Meli'})).filter(r=>r.nombre);
     clData=[...directas,...flex];
     st.className='conn-status conn-ok';st.textContent=clData.length+' registros';
     document.getElementById('cl-panel').style.display='block';

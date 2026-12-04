@@ -76,7 +76,7 @@ async function hrTraer(){
       const fecha=r['Fecha envio']||r['Fecha envío']||r['Fecha de envio']||r['Fecha de envío']||r['FECHA ENVIO']||r['Fecha compra']||'';
       if(!hrMismaFecha(fecha))return;
       const nombre=(r['NOMBRE']||'').trim();if(!nombre)return;
-      const prod=(r['REFERNCIA']||'').trim();const k='f:'+hrNorm(nombre);
+      const prod=getCol(r,'REFERNCIA','Alimento publicado ML').trim();const k='f:'+hrNorm(nombre);
       if(vistos[k]){if(prod&&vistos[k].alimento.indexOf(prod)<0)vistos[k].alimento+=(vistos[k].alimento?' + ':'')+prod;return;}
       vistos[k]={id:k,fuente:'flex',nombre,direccion:(r['DIRECCION']||r['Direccion']||'').trim(),localidad:(r['LOCALIDAD']||'').trim(),alimento:prod};nuevas.push(vistos[k]);
     });

@@ -18,7 +18,7 @@ async function migConectar(){
       const f=parseFecha(r['Fecha compra']||'');
       if(!f||isNaN(f)||f>hoy)return;
       if(!flexPorTel[tel]||f<flexPorTel[tel].fecha){
-        flexPorTel[tel]={fecha:f,nombre:(r['NOMBRE']||'').trim(),direccion:r['DIRECCION']||'',localidad:r['LOCALIDAD']||'',producto:r['REFERNCIA']||''};
+        flexPorTel[tel]={fecha:f,nombre:(r['NOMBRE']||'').trim(),direccion:r['DIRECCION']||'',localidad:r['LOCALIDAD']||'',producto:getCol(r,'REFERNCIA','Alimento publicado ML')};
       }
     });
 
@@ -247,7 +247,7 @@ function migProductoCalcular(vRows,fRows,mlRows){
     if(!fechaValida(f))return;
     const tel=normTel(r['TELEFONO']);
     const id=tel&&tel.length>=8?('T:'+tel):('N:'+normNombreDir(r['NOMBRE'],r['DIRECCION']||r['Direccion']));
-    const productoCanon=labelProducto(r['REFERNCIA']);
+    const productoCanon=labelProducto(getCol(r,'REFERNCIA','Alimento publicado ML'));
     const mesKey=f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0');
     const key=mesKey+'|'+productoCanon;
     if(!cohortes[key])cohortes[key]={mesKey,producto:productoCanon,compradores:new Map()};
