@@ -158,9 +158,13 @@ function avMostrarStockProx(){
   // Si Nacho ajusto a mano la fecha del proximo mensaje en la ficha, manda esa fecha.
   const proxDe=c=>{const aj=pmDiasAjuste(c);if(aj!==null)return aj;return c.prodProximo?c.prodProximo.prox:c.prox;};
   const prodDe=c=>c.prodProximo?c.prodProximo.producto:c.ultimoProd;
-  const lista=avTodos.filter(function(c){if(c.fuente!=='Directa')return false;const p=proxDe(c);if(p===null||p===undefined)return false;return p>=0&&p<=5;}).sort(function(a,b){return(proxDe(a)||0)-(proxDe(b)||0);});
+  // 7/12: ventana subida de 5 a 8 dias -- un cliente a 6 dias de vencer quedaba totalmente
+  // afuera (ni acá ni en "A revisar", que recien arranca en 25) hasta el dia que ya le tocaba,
+  // sin margen para contactarlo antes de que se quede sin alimento (caso real: Esteban, compro
+  // por su cuenta con el pronostico a 6 dias, 1 dia afuera del corte viejo).
+  const lista=avTodos.filter(function(c){if(c.fuente!=='Directa')return false;const p=proxDe(c);if(p===null||p===undefined)return false;return p>=0&&p<=8;}).sort(function(a,b){return(proxDe(a)||0)-(proxDe(b)||0);});
   const tb=document.getElementById('av-stock-prox');
-  if(!lista.length){tb.innerHTML='<div style="padding:20px;text-align:center;color:var(--gris-dark);font-size:13px">Sin entregas en los próximos 5 días</div>';return;}
+  if(!lista.length){tb.innerHTML='<div style="padding:20px;text-align:center;color:var(--gris-dark);font-size:13px">Sin entregas en los próximos 8 días</div>';return;}
   tb.innerHTML=lista.map(function(c){const prox=proxDe(c);const prodPrincipal=prodDe(c);const zonaTag='<span class="'+(esLocal(c.localidad)?'local-tag':'fuera-tag')+'">'+(esLocal(c.localidad)?'local':'fuera')+'</span>';const proxLabel=prox===0?'<span style="color:#c0392b;font-weight:700;font-size:11px">Hoy</span>':'<span style="color:#7c3aed;font-weight:700;font-size:11px">'+prox+'d</span>';const prodsBase=c.prodProximo?[prodPrincipal]:(c.ultimosProds&&c.ultimosProds.length?c.ultimosProds:[c.ultimoProd]);const prods=prodsBase.filter(Boolean).map(function(p){return'<span style="display:inline-block;background:#f3e8ff;color:#7c3aed;border-radius:4px;padding:2px 6px;font-size:10px;margin:1px">'+p+'</span>';}).join(' ');const tel=c.telefono||'';const pmE=pmEstado(c);const waHref=pmE?pmWaLink(tel,pmE.texto):avWaLink(tel,c.nombre,prodPrincipal);const waBtn=tel?'<a class="wa-link" href="'+waHref+'" target="_blank">WA'+(pmE&&pmE.manual?' ✏️':'')+'</a>':'<span style="color:var(--gris-dark);font-size:12px">Sin tel</span>';const nombreEsc=c.nombre.replace(/'/g,"\\'");return '<div class="table-row" style="grid-template-columns:1fr 100px 60px 200px 70px"><span style="font-weight:500;cursor:pointer;color:var(--azul-med)" onclick="clVerFicha(\''+nombreEsc+'\')">'+c.nombre+'</span><span style="font-size:11px">'+(c.localidad||'--')+' '+zonaTag+'</span>'+proxLabel+'<div>'+prods+'</div>'+waBtn+'</div>';}).join('');
 }
 
