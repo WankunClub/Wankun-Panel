@@ -88,7 +88,7 @@ async function avConectar(){
       // (2+ compras de ESE producto), el que este mas cerca de vencer.
       const conCiclo=ciclosProducto.filter(x=>x.prox!==null).sort((a,b)=>a.prox-b.prox);
       const prodProximo=conCiclo.length?conCiclo[0]:null;
-      return{nombre:c.nombre,localidad:c.localidad,direccion:'',telefono:c.telefono,nCompras:todasFechas.length,comprasDirecta:c.compras.length,ultima,dias,freq,prox,estado,ultimoProd,ultimosProds,ciclosProducto,prodProximo,fuente:'Directa'};
+      return{nombre:c.nombre,localidad:c.localidad,direccion:'',telefono:c.telefono,nCompras:todasFechas.length,comprasDirecta:c.compras.length,ultima,dias,freq,prox,estado,ultimoProd,ultimosProds,ciclosProducto,prodProximo,compras:c.compras,fuente:'Directa'};
     });
     avTodos=[...flexClientes,...ventasClientes];
     avTodos.sort((a,b)=>(a.prox!==null?a.prox:999)-(b.prox!==null?b.prox:999));
@@ -169,7 +169,33 @@ function avMostrarStockProx(){
   const lista=avTodos.filter(function(c){if(c.fuente!=='Directa')return false;const p=proxDe(c);if(p===null||p===undefined)return false;return p>=0&&p<=8;}).sort(function(a,b){return(proxDe(a)||0)-(proxDe(b)||0);});
   const tb=document.getElementById('av-stock-prox');
   if(!lista.length){tb.innerHTML='<div style="padding:20px;text-align:center;color:var(--gris-dark);font-size:13px">Sin entregas en los próximos 8 días</div>';return;}
-  tb.innerHTML=lista.map(function(c){const prox=proxDe(c);const zonaTag='<span class="'+(esLocal(c.localidad)?'local-tag':'fuera-tag')+'">'+(esLocal(c.localidad)?'local':'fuera')+'</span>';const proxLabel=prox===0?'<span style="color:#c0392b;font-weight:700;font-size:11px">Hoy</span>':'<span style="color:#7c3aed;font-weight:700;font-size:11px">'+prox+'d</span>';const prodsBase=c.ultimosProds&&c.ultimosProds.length?c.ultimosProds:[c.ultimoProd];const prods=prodsBase.filter(Boolean).map(function(p){return'<span style="display:inline-block;background:#f3e8ff;color:#7c3aed;border-radius:4px;padding:2px 6px;font-size:10px;margin:1px">'+p+'</span>';}).join(' ');const tel=c.telefono||'';const pmE=pmEstado(c);const waHref=pmE?pmWaLink(tel,pmE.texto):avWaLink(tel,c.nombre,c.ultimoProd);const waBtn=tel?'<a class="wa-link" href="'+waHref+'" target="_blank">WA'+(pmE&&pmE.manual?' ✏️':'')+'</a>':'<span style="color:var(--gris-dark);font-size:12px">Sin tel</span>';const nombreEsc=c.nombre.replace(/'/g,"\\'");return '<div class="table-row" style="grid-template-columns:1fr 100px 60px 200px 70px"><span style="font-weight:500;cursor:pointer;color:var(--azul-med)" onclick="clVerFicha(\''+nombreEsc+'\')">'+c.nombre+'</span><span style="font-size:11px">'+(c.localidad||'--')+' '+zonaTag+'</span>'+proxLabel+'<div>'+prods+'</div>'+waBtn+'</div>';}).join('');
+  // 7/12 (4): Nacho pidio mas contexto por cliente sin agregar otra lista -- misma cantidad de
+  // filas, pero cada una ahora trae lo que antes habia que ir a buscar a la ficha: cuando fue
+  // la ultima compra, el ciclo (en dias) y los ultimos 3 alimentos que le dimos (para saber que
+  // ofrecerle sin adivinar). Es solo dato de contexto, no cambia el calculo de cuando avisar.
+  tb.innerHTML=lista.map(function(c){
+    const prox=proxDe(c);
+    const zonaTag='<span class="'+(esLocal(c.localidad)?'local-tag':'fuera-tag')+'">'+(esLocal(c.localidad)?'local':'fuera')+'</span>';
+    const proxLabel=prox===0?'<span style="color:#c0392b;font-weight:700;font-size:11px">Hoy</span>':'<span style="color:#7c3aed;font-weight:700;font-size:11px">'+prox+'d</span>';
+    const tel=c.telefono||'';
+    const pmE=pmEstado(c);
+    const waHref=pmE?pmWaLink(tel,pmE.texto):avWaLink(tel,c.nombre,c.ultimoProd);
+    const waBtn=tel?'<a class="wa-link" href="'+waHref+'" target="_blank">WA'+(pmE&&pmE.manual?' ✏️':'')+'</a>':'<span style="color:var(--gris-dark);font-size:12px">Sin tel</span>';
+    const nombreEsc=c.nombre.replace(/'/g,"\\'");
+    const ultimaTxt=c.ultima?c.ultima.toLocaleDateString('es-AR',{day:'numeric',month:'short'}):'--';
+    const cicloTxt=c.freq?c.freq+' días':'sin ciclo propio aún';
+    const historial=(c.compras||[]).slice().sort(function(a,b){return b.fecha-a.fecha;}).map(function(x){return x.producto;}).filter(Boolean).slice(0,3);
+    const histTxt=historial.length?historial.join(' · '):(c.ultimoProd||'--');
+    return '<div style="padding:9px 14px;border-top:1px solid var(--gris-med)">'
+      +'<div style="display:flex;align-items:center;gap:10px">'
+        +'<span style="flex:1;font-weight:500;cursor:pointer;color:var(--azul-med)" onclick="clVerFicha(\''+nombreEsc+'\')">'+c.nombre+'</span>'
+        +'<span style="font-size:11px;width:95px">'+(c.localidad||'--')+' '+zonaTag+'</span>'
+        +'<span style="width:40px;text-align:center">'+proxLabel+'</span>'
+        +'<span style="width:70px;text-align:right">'+waBtn+'</span>'
+      +'</div>'
+      +'<div style="font-size:11px;color:var(--gris-dark);margin-top:3px">Última compra: '+ultimaTxt+' · Ciclo: '+cicloTxt+' · Le dimos: '+histTxt+'</div>'
+    +'</div>';
+  }).join('');
 }
 
 // Chequeo manual de respaldo: sin importar ninguna frecuencia calculada, toda venta de un
