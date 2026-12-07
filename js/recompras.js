@@ -168,22 +168,49 @@ function avMostrarStockProx(){
 // producto que tenga 25+ dias y no se haya repetido tiene que quedar visible para que Nacho
 // decida a ojo si corresponde mandar el mensaje, usando su propia tabla de recompra. Existe
 // para no depender 100% del motor de prediccion mientras se sigue afinando (ver caso Iara).
+//
+// 7/12: esto estaba mostrando TODO el historico sin techo (984 de 1774 filas eran de 180+ dias,
+// clientes ya perdidos hace meses/años) -- en la practica era una lista tan larga e inutilizable
+// que Nacho dejo de mirarla, y por eso "nunca aparecian recompras": estaban ahi, enterradas. Se
+// le pone un techo (AV25_VENTANA_MAX) para que sea una cola accionable de verdad -- lo mas viejo
+// ya tiene su lugar en "Dejaron de comprar"/reactivacion. Se suma ademas un "Visto" (localStorage,
+// igual que Vencidos) para poder marcar como revisado sin esperar a que vuelva a comprar.
+const AV25_VENTANA_MAX=60;
+const AV25_DISMISS_KEY='wankun_revisar25_dismiss_v1';
+function av25GetDismiss(){try{return JSON.parse(localStorage.getItem(AV25_DISMISS_KEY)||'{}');}catch(e){return{};}}
+function av25SetDismiss(s){localStorage.setItem(AV25_DISMISS_KEY,JSON.stringify(s));}
+function av25Key(telefono,nombre,producto){const t=(telefono||'').toString().replace(/\D/g,'');const id=t.length>=8?('T:'+t):('N:'+(nombre||'').toLowerCase().trim());return id+'|'+producto;}
+function avDescartarRevisar25(k,ultimaIso){
+  const s=av25GetDismiss();
+  s[k]={ultima:ultimaIso,fecha:new Date().toISOString()};
+  av25SetDismiss(s);
+  avMostrarRevisar25();
+}
 function avMostrarRevisar25(){
+  const dismiss=av25GetDismiss();
   const filas=[];
   avTodos.filter(c=>c.fuente==='Directa').forEach(function(c){
     (c.ciclosProducto||[]).forEach(function(cp){
-      if(cp.dias>=25)filas.push({nombre:c.nombre,telefono:c.telefono,localidad:c.localidad,producto:cp.producto,dias:cp.dias});
+      if(cp.dias<25)return;
+      const k=av25Key(c.telefono,c.nombre,cp.producto);
+      const d=dismiss[k];
+      // Si se marco "Visto" pero el cliente volvio a comprar ese producto despues, el marcado
+      // vence solo (misma logica que el descarte de Vencidos): vuelve a aparecer si corresponde.
+      if(d&&cp.ultima&&new Date(d.ultima).getTime()>=cp.ultima.getTime())return;
+      filas.push({k,nombre:c.nombre,telefono:c.telefono,localidad:c.localidad,producto:cp.producto,dias:cp.dias,ultimaIso:cp.ultima.toISOString()});
     });
   });
+  const ventana=filas.filter(f=>f.dias<=AV25_VENTANA_MAX);
   // Orden ascendente: primero los que HOY cumplen justo 25 dias (el checkpoint recien alcanzado,
-  // el mas accionable), y a medida que se scrollea van apareciendo 26, 27, 28... dias. Un cliente
-  // que no compra hace 380 dias no es urgente verlo primero -- ya esta perdido hace rato, lo
-  // importante es agarrar a tiempo al que recien esta entrando en la ventana de revision.
-  filas.sort(function(a,b){return a.dias-b.dias;});
+  // el mas accionable), y a medida que se scrollea van apareciendo 26, 27, 28... dias.
+  ventana.sort(function(a,b){return a.dias-b.dias;});
   const tb=document.getElementById('av-revisar25');
+  const countEl=document.getElementById('av-revisar25-count');
+  const antiguos=filas.length-ventana.length;
+  if(countEl)countEl.textContent=ventana.length+' pendientes'+(antiguos?' · '+antiguos+' más viejos de '+AV25_VENTANA_MAX+'d (ver Dejaron de comprar)':'');
   if(!tb)return;
-  if(!filas.length){tb.innerHTML='<div style="padding:20px;text-align:center;color:var(--gris-dark);font-size:13px">Nada con 25+ días todavía</div>';return;}
-  tb.innerHTML=filas.map(function(f){const zonaTag='<span class="'+(esLocal(f.localidad)?'local-tag':'fuera-tag')+'">'+(esLocal(f.localidad)?'local':'fuera')+'</span>';const tel=f.telefono||'';const waBtn=tel?'<a class="wa-link" href="'+avWaLink(tel,f.nombre,f.producto)+'" target="_blank">WA</a>':'<span style="color:var(--gris-dark);font-size:12px">Sin tel</span>';const nombreEsc=f.nombre.replace(/'/g,"\\'");return '<div class="table-row" style="grid-template-columns:1fr 130px 100px 70px 60px"><span style="font-weight:500;cursor:pointer;color:var(--azul-med)" onclick="clVerFicha(\''+nombreEsc+'\')">'+f.nombre+'</span><span style="font-size:12px">'+f.producto+'</span><span style="font-size:11px">'+(f.localidad||'--')+' '+zonaTag+'</span><span style="font-size:12px">'+f.dias+'d</span>'+waBtn+'</div>';}).join('');
+  if(!ventana.length){tb.innerHTML='<div style="padding:20px;text-align:center;color:var(--gris-dark);font-size:13px">Nada pendiente en la ventana de 25 a '+AV25_VENTANA_MAX+' días</div>';return;}
+  tb.innerHTML=ventana.map(function(f){const zonaTag='<span class="'+(esLocal(f.localidad)?'local-tag':'fuera-tag')+'">'+(esLocal(f.localidad)?'local':'fuera')+'</span>';const tel=f.telefono||'';const waBtn=tel?'<a class="wa-link" href="'+avWaLink(tel,f.nombre,f.producto)+'" target="_blank">WA</a>':'<span style="color:var(--gris-dark);font-size:12px">Sin tel</span>';const nombreEsc=f.nombre.replace(/'/g,"\\'");const kEsc=f.k.replace(/'/g,"\\'");const vistoBtn='<button class="btn" style="font-size:10px;padding:2px 6px" onclick="avDescartarRevisar25(\''+kEsc+'\',\''+f.ultimaIso+'\')">Visto</button>';return '<div class="table-row" style="grid-template-columns:1fr 130px 100px 70px 60px 60px"><span style="font-weight:500;cursor:pointer;color:var(--azul-med)" onclick="clVerFicha(\''+nombreEsc+'\')">'+f.nombre+'</span><span style="font-size:12px">'+f.producto+'</span><span style="font-size:11px">'+(f.localidad||'--')+' '+zonaTag+'</span><span style="font-size:12px">'+f.dias+'d</span>'+waBtn+vistoBtn+'</div>';}).join('');
 }
 
 // ── VENCIDOS (recompra) ─────────────────────────────────────────────────────
