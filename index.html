@@ -364,11 +364,23 @@ Vamos Argentina!</div>
         <div class="table-body" id="av-revisar25" style="max-height:360px"></div>
       </div>
     </div>
-    <!-- "No compraron lo previsto" y "Compraron 1 sola vez y no volvieron" se sacaron temporalmente
-         (17/9) porque dependian de la identidad de cliente rota (agrupacion por nombre / telefono
-         mal leido) y mostraban datos poco confiables. Se reconstruyen una vez que la limpieza de
-         datos (columna telefono, identidad de cliente) este resuelta. Las funciones JS siguen
-         existiendo (avMostrarFaltaron, avMostrarUnaVez) por si se quieren reactivar rapido. -->
+    <!-- 7/12: "Reactivar" estaba sacada desde el 17/9 por la identidad de cliente rota, y la
+         funcion JS (avMostrarReactivar) quedo escrita pero nunca mas conectada a una pantalla --
+         nadie la veia, aunque el codigo la calculaba. Es justo la cobertura que faltaba para
+         "dejaron de comprar y no les mandamos nada": cierra el hueco de 61 a 150 dias que
+         quedaba justo despues del techo de 60 de "A revisar", sin pisarla.
+         No se reactiva "Vencidos" (avMostrarFaltaron): da 618 clientes sin techo ni filtro de
+         ciclo, se superpone con A revisar + Reactivar, y gran parte son clientes identificados
+         solo por nombre (el mismo problema de identidad poco confiable por el que se saco en
+         17/9) -- reactivarla hoy recrearia el mismo lio de lista inutilizable que se acaba de
+         arreglar en "A revisar". -->
+    <div class="card" style="border-left:4px solid #9333ea">
+      <div class="card-title" style="color:#9333ea">Reactivar — 61 a 150 días sin comprar <span style="font-size:12px;font-weight:400;margin-left:8px">ya pasó la ventana de recompra normal; vale la pena un mensaje antes de darlo por perdido</span></div>
+      <div class="table-wrap">
+        <div class="table-head" style="grid-template-columns:1fr 130px 60px 80px"><span>Cliente</span><span>Zona</span><span>Hace</span><span>WA</span></div>
+        <div class="table-body" id="av-reactivar" style="max-height:320px"></div>
+      </div>
+    </div>
     <div class="card" style="border-left:4px solid #16a34a">
       <div class="card-title" style="color:#16a34a">Ventas — Próximos 5 días</div>
       <div class="table-wrap">
@@ -859,7 +871,7 @@ Vamos Argentina!</div>
 <script src="js/ventas.js?v=20261207"></script>
 <script src="js/clientes.js?v=20261207"></script>
 <script src="js/envios.js?v=20261207"></script>
-<script src="js/recompras.js?v=20261207c"></script>
+<script src="js/recompras.js?v=20261207e"></script>
 <script src="js/migracion.js?v=20261207"></script>
 <script src="js/marketing.js?v=20261207"></script>
 <script src="js/stock.js?v=20261207"></script>

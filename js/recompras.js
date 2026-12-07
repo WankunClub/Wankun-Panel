@@ -94,7 +94,7 @@ async function avConectar(){
     avTodos.sort((a,b)=>(a.prox!==null?a.prox:999)-(b.prox!==null?b.prox:999));
     st.className='conn-status conn-ok';st.textContent=avTodos.length+' clientes';
     document.getElementById('av-panel').style.display='block';
-    avMetricas();avMostrarStockProx();avMostrarRevisar25();avMostrarVentasHoy();avProyeccion();
+    avMetricas();avMostrarStockProx();avMostrarRevisar25();avMostrarVentasHoy();avMostrarReactivar();avProyeccion();
     avActualizarPredicciones();
   }catch(e){st.className='conn-status conn-err';st.textContent='Error: '+e.message;console.error(e);}
 }
@@ -145,7 +145,9 @@ function avWaLinkAyer(tel,nombre){const num=tel.toString().replace(/\D/g,'');con
 
 function avMostrarReactivar(){
   const hoy=new Date();hoy.setHours(0,0,0,0);
-  const lista=avTodos.filter(function(c){if(c.fuente!=='Directa')return false;if(!c.ultima)return false;var f=new Date(c.ultima);f.setHours(0,0,0,0);var dias=Math.round((hoy-f)/(1000*60*60*24));return dias>=90&&dias<=150;}).sort(function(a,b){return(b.dias||0)-(a.dias||0);});
+  // 7/12: piso bajado de 90 a 61 (AV25_VENTANA_MAX+1) para que no quede un hueco de 61 a 89 dias
+  // entre el techo de "A revisar" y el piso viejo de esta lista.
+  const lista=avTodos.filter(function(c){if(c.fuente!=='Directa')return false;if(!c.ultima)return false;var f=new Date(c.ultima);f.setHours(0,0,0,0);var dias=Math.round((hoy-f)/(1000*60*60*24));return dias>=(AV25_VENTANA_MAX+1)&&dias<=150;}).sort(function(a,b){return(b.dias||0)-(a.dias||0);});
   const tb=document.getElementById('av-reactivar');if(!tb)return;
   if(!lista.length){tb.innerHTML='<div style="padding:20px;text-align:center;color:var(--gris-dark);font-size:13px">Sin clientes en este rango</div>';return;}
   tb.innerHTML=lista.map(function(c){const tel=c.telefono||'';const hoyD=new Date();hoyD.setHours(0,0,0,0);const ult=new Date(c.ultima);ult.setHours(0,0,0,0);const dias=Math.round((hoyD-ult)/(1000*60*60*24));const waBtn=tel?'<a class="wa-link" href="'+avWaLink(tel,c.nombre,c.ultimoProd)+'" target="_blank">WA</a>':'<span style="color:var(--gris-dark);font-size:12px">Sin tel</span>';const zonaTag='<span class="'+(esLocal(c.localidad)?'local-tag':'fuera-tag')+'">'+(esLocal(c.localidad)?'local':'fuera')+'</span>';return '<div class="table-row" style="grid-template-columns:1fr 130px 60px 80px"><span style="font-weight:500">'+c.nombre+'</span><span style="font-size:11px">'+(c.localidad||'--')+' '+zonaTag+'</span><span style="font-size:12px;color:#9333ea;font-weight:600">'+dias+'d</span>'+waBtn+'</div>';}).join('');
