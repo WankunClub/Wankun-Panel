@@ -169,7 +169,7 @@ function avMostrarStockProx(){
 }
 
 // Chequeo manual de respaldo: sin importar ninguna frecuencia calculada, toda venta de un
-// producto que tenga 25+ dias y no se haya repetido tiene que quedar visible para que Nacho
+// producto que no se haya repetido en la ventana tiene que quedar visible para que Nacho
 // decida a ojo si corresponde mandar el mensaje, usando su propia tabla de recompra. Existe
 // para no depender 100% del motor de prediccion mientras se sigue afinando (ver caso Iara).
 //
@@ -179,6 +179,14 @@ function avMostrarStockProx(){
 // le pone un techo (AV25_VENTANA_MAX) para que sea una cola accionable de verdad -- lo mas viejo
 // ya tiene su lugar en "Dejaron de comprar"/reactivacion. Se suma ademas un "Visto" (localStorage,
 // igual que Vencidos) para poder marcar como revisado sin esperar a que vuelva a comprar.
+//
+// 7/12 (2): piso bajado de 25 a 10 dias. Auditoria sobre las 927 recompras reales del historico
+// (misma producto, 2da+ compra de cada cliente): con piso en 25, 139 de esas 927 (15%) quedaban
+// CIEGAS -- gap menor a 25 dias Y sin las 5 compras necesarias para un ciclo general propio, asi
+// que no habia forma de haberlas visto venir ni por "A revisar" ni por "Preparar stock". Son
+// clientes que recompran rapido (cada 10-22 dias) pero todavia nuevos. Con el piso en 10 esas
+// ciegas bajan a 9 (1%).
+const AV25_VENTANA_MIN=10;
 const AV25_VENTANA_MAX=60;
 const AV25_DISMISS_KEY='wankun_revisar25_dismiss_v1';
 function av25GetDismiss(){try{return JSON.parse(localStorage.getItem(AV25_DISMISS_KEY)||'{}');}catch(e){return{};}}
@@ -195,7 +203,7 @@ function avMostrarRevisar25(){
   const filas=[];
   avTodos.filter(c=>c.fuente==='Directa').forEach(function(c){
     (c.ciclosProducto||[]).forEach(function(cp){
-      if(cp.dias<25)return;
+      if(cp.dias<AV25_VENTANA_MIN)return;
       const k=av25Key(c.telefono,c.nombre,cp.producto);
       const d=dismiss[k];
       // Si se marco "Visto" pero el cliente volvio a comprar ese producto despues, el marcado
@@ -213,7 +221,7 @@ function avMostrarRevisar25(){
   const antiguos=filas.length-ventana.length;
   if(countEl)countEl.textContent=ventana.length+' pendientes'+(antiguos?' · '+antiguos+' más viejos de '+AV25_VENTANA_MAX+'d (ver Dejaron de comprar)':'');
   if(!tb)return;
-  if(!ventana.length){tb.innerHTML='<div style="padding:20px;text-align:center;color:var(--gris-dark);font-size:13px">Nada pendiente en la ventana de 25 a '+AV25_VENTANA_MAX+' días</div>';return;}
+  if(!ventana.length){tb.innerHTML='<div style="padding:20px;text-align:center;color:var(--gris-dark);font-size:13px">Nada pendiente en la ventana de '+AV25_VENTANA_MIN+' a '+AV25_VENTANA_MAX+' días</div>';return;}
   tb.innerHTML=ventana.map(function(f){const zonaTag='<span class="'+(esLocal(f.localidad)?'local-tag':'fuera-tag')+'">'+(esLocal(f.localidad)?'local':'fuera')+'</span>';const tel=f.telefono||'';const waBtn=tel?'<a class="wa-link" href="'+avWaLink(tel,f.nombre,f.producto)+'" target="_blank">WA</a>':'<span style="color:var(--gris-dark);font-size:12px">Sin tel</span>';const nombreEsc=f.nombre.replace(/'/g,"\\'");const kEsc=f.k.replace(/'/g,"\\'");const vistoBtn='<button class="btn" style="font-size:10px;padding:2px 6px" onclick="avDescartarRevisar25(\''+kEsc+'\',\''+f.ultimaIso+'\')">Visto</button>';return '<div class="table-row" style="grid-template-columns:1fr 130px 100px 70px 60px 60px"><span style="font-weight:500;cursor:pointer;color:var(--azul-med)" onclick="clVerFicha(\''+nombreEsc+'\')">'+f.nombre+'</span><span style="font-size:12px">'+f.producto+'</span><span style="font-size:11px">'+(f.localidad||'--')+' '+zonaTag+'</span><span style="font-size:12px">'+f.dias+'d</span>'+waBtn+vistoBtn+'</div>';}).join('');
 }
 
