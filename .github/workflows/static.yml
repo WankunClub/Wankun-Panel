@@ -38,6 +38,12 @@ jobs:
         with:
           # Upload entire repository
           path: '.'
+      # GitHub a veces tarda unos segundos en indexar el artifact recién
+      # subido; sin esta pausa, deploy-pages puede fallar con
+      # "No artifacts named github-pages were found for this workflow run"
+      # aunque el upload haya sido exitoso (falla intermitente conocida de GitHub).
+      - name: Esperar indexación del artifact
+        run: sleep 15
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
