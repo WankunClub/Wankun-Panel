@@ -56,12 +56,13 @@ async function finCargarCanalesVivo(){
       fetchCSV('Ventas'), fetchCSV('Salidas ML'), fetchCSV('Ajustes Fin ML'), fetchRawCSV('Lista de precios')
     ]);
 
-    // Mapa SKU -> precio transferencia (columna E=SKU, columna H=precio transferencia;
-    // los primeros renglones son encabezados, los datos arrancan después)
+    // Mapa SKU -> precio transferencia (columna E=SKU, columna G="Precio al Público"=precio
+    // transferencia exacto; la columna H es el mismo valor pero redondeado y SIN coma decimal,
+    // lo que rompe el parser argentino — por eso se usa G, no H)
     const precioTransf={};
     preciosRaw.forEach(row=>{
       const sku=(row[4]||'').trim();
-      const precio=parseFac(row[7]);
+      const precio=parseFac(row[6]);
       if(sku && precio && !precioTransf[sku]) precioTransf[sku]=precio;
     });
 
