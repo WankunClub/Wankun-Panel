@@ -56,7 +56,7 @@ function hrCambiarFecha(){const v=document.getElementById('hr-fecha').value;if(!
 async function hrTraer(){
   if(hrCargando)return;hrCargando=true;
   const btn=document.getElementById('hr-btn-traer');btn.textContent='Trayendo…';btn.disabled=true;
-  let agregadas=0,error='';
+  let agregadas=0,actualizadas=0,error='';
   try{
     const[vRows,fRows]=await Promise.all([fetchCSV('Ventas'),fetchCSV('Flex meli').catch(()=>[])]);
     // Base de clientes para autocompletar (última dirección conocida)
@@ -80,13 +80,25 @@ async function hrTraer(){
       if(vistos[k]){if(prod&&vistos[k].alimento.indexOf(prod)<0)vistos[k].alimento+=(vistos[k].alimento?' + ':'')+prod;return;}
       vistos[k]={id:k,fuente:'flex',nombre,direccion:(r['DIRECCION']||r['Direccion']||'').trim(),localidad:(r['LOCALIDAD']||'').trim(),alimento:prod};nuevas.push(vistos[k]);
     });
-    const ya=new Set(hrParadas.map(p=>p.id));
-    nuevas.forEach(p=>{if(!ya.has(p.id)){p.reparto=hrRepInicial(p);p.asignado=p.reparto?hrAsigInicial(p):null;hrParadas.push(p);agregadas++;}});
+    const porId={};hrParadas.forEach(p=>porId[p.id]=p);
+    nuevas.forEach(p=>{
+      const ex=porId[p.id];
+      if(!ex){p.reparto=hrRepInicial(p);p.asignado=p.reparto?hrAsigInicial(p):null;hrParadas.push(p);agregadas++;return;}
+      // Ya estaba en la hoja de ruta: si en la planilla sumaron otro producto para el mismo cliente hoy, lo agregamos sin pisar lo que ya había.
+      if(p.alimento){
+        const existentes=ex.alimento?ex.alimento.split(' + '):[];
+        const faltan=p.alimento.split(' + ').filter(t=>t&&existentes.indexOf(t)<0);
+        if(faltan.length){ex.alimento=(ex.alimento?ex.alimento+' + ':'')+faltan.join(' + ');actualizadas++;}
+      }
+      if(!ex.direccion&&p.direccion)ex.direccion=p.direccion;
+      if(!ex.localidad&&p.localidad)ex.localidad=p.localidad;
+    });
     hrOrdenar();
     hrGuardar();
   }catch(e){error='No se pudieron leer las planillas. Probá de nuevo en un rato.';}
   hrCargando=false;btn.textContent='Traer ventas del día';btn.disabled=false;
-  hrRender(error||(agregadas?'Se agregaron '+agregadas+' entregas.':'No hay entregas nuevas para esta fecha en las planillas.'));
+  const partes=[];if(agregadas)partes.push('Se agregaron '+agregadas+' entregas nuevas.');if(actualizadas)partes.push('Se actualizó el alimento de '+actualizadas+' clientes que ya estaban.');
+  hrRender(error||(partes.length?partes.join(' '):'No hay cambios nuevos para esta fecha en las planillas.'));
 }
 function hrAutocompletar(){const n=document.getElementById('hr-n-nombre').value.trim();const c=hrClientes[n];if(!c)return;const d=document.getElementById('hr-n-dir'),l=document.getElementById('hr-n-loc');if(!d.value)d.value=c.dir;if(!l.value)l.value=c.loc;}
 function hrAgregar(){
