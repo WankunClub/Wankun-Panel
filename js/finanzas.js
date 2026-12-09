@@ -1,7 +1,7 @@
 // ── FINANCIERO ───────────────────────────────────────────────────────────────
 // Nota: esta planilla usa formato numérico US (coma=miles, punto=decimal),
 // distinto del formato argentino de Ventas/Flex Meli. Por eso usa su propio parser.
-let FIN_DATA=null, FIN_CARGANDO=false;
+let FIN_DATA=null, FIN_CARGANDO=false, FIN_CANALES_LIVE=null;
 
 function parseFinNum(v){
   if(v===undefined||v===null)return 0;
@@ -43,6 +43,66 @@ function finMesesDesde(row,startCol){
   return out;
 }
 
+// ── Facturación por canal en vivo (Wkn Club directo + Mercado Libre) ─────────
+// Wkn Club: suma real de la columna "Facturación" del Sheet Ventas (canal directo), por mes.
+// Mercado Libre: no se factura en una planilla aparte — se reconstruye desde lo que SÍ es
+// confiable (entradas/salidas de stock): bolsas vendidas por SKU en "Salidas ML" (Flex+Colecta,
+// cargadas a diario) × precio de venta ML de ese SKU (precio lleno = transferencia ÷ 0,93),
+// más los ajustes manuales en $ que se carguen en "Ajustes Fin ML" (ventas que se cobraron
+// distinto, descuentos puntuales, etc. — no son ajustes de stock, son de facturación).
+async function finCargarCanalesVivo(){
+  try{
+    const [ventasRows, salidasRows, ajustesRows, preciosRaw] = await Promise.all([
+      fetchCSV('Ventas'), fetchCSV('Salidas ML'), fetchCSV('Ajustes Fin ML'), fetchRawCSV('Lista de precios')
+    ]);
+
+    // Mapa SKU -> precio transferencia (columna E=SKU, columna H=precio transferencia;
+    // los primeros renglones son encabezados, los datos arrancan después)
+    const precioTransf={};
+    preciosRaw.forEach(row=>{
+      const sku=(row[4]||'').trim();
+      const precio=parseFac(row[7]);
+      if(sku && precio && !precioTransf[sku]) precioTransf[sku]=precio;
+    });
+
+    const keyDe=f=>f.getFullYear()+'-'+(f.getMonth()+1).toString().padStart(2,'0');
+
+    const wknPorMes={}, mlPorMes={};
+
+    ventasRows.forEach(r=>{
+      const f=parseFecha(getCol(r,'FECHA','Fecha'));
+      const fac=parseFac(getCol(r,'Facturación','Facturacion',' Facturación'));
+      if(!f||isNaN(f)||!fac)return;
+      const key=keyDe(f);
+      wknPorMes[key]=(wknPorMes[key]||0)+fac;
+    });
+
+    salidasRows.forEach(r=>{
+      const f=parseFecha(getCol(r,'Fecha'));
+      const sku=(getCol(r,'SKU')||'').trim();
+      const bolsas=parseFloat((getCol(r,'Bolsas')||'0').toString().replace(',','.'))||0;
+      if(!f||isNaN(f)||!sku||!bolsas)return;
+      const precioML=(precioTransf[sku]||0)/0.93;
+      if(!precioML)return;
+      const key=keyDe(f);
+      mlPorMes[key]=(mlPorMes[key]||0)+bolsas*precioML;
+    });
+
+    ajustesRows.forEach(r=>{
+      const f=parseFecha(getCol(r,'Fecha'));
+      const monto=parseFac(getCol(r,'Monto'));
+      if(!f||isNaN(f)||!monto)return;
+      const key=keyDe(f);
+      mlPorMes[key]=(mlPorMes[key]||0)+monto;
+    });
+
+    FIN_CANALES_LIVE={wknPorMes,mlPorMes};
+  }catch(e){
+    console.error('Error canales en vivo (Financiero):',e);
+    FIN_CANALES_LIVE=null;
+  }
+}
+
 async function finCargar(){
   if(FIN_CARGANDO)return;
   FIN_CARGANDO=true;
@@ -50,7 +110,8 @@ async function finCargar(){
   if(err)err.style.display='none';
   try{
     const [resumen,finanzas,facturacion]=await Promise.all([
-      fetchRawCSV('FinResumen'),fetchRawCSV('FinFinanzas'),fetchRawCSV('FinFacturacion')
+      fetchRawCSV('FinResumen'),fetchRawCSV('FinFinanzas'),fetchRawCSV('FinFacturacion'),
+      finCargarCanalesVivo()
     ]);
     FIN_DATA={resumen,finanzas,facturacion};
     finRenderTodo();
@@ -70,15 +131,28 @@ function finRenderTodo(){
   const rGastosFijos=finFilaEn(finanzas,1,'Total Gasto Fijos');
   const rGastosVar=finFilaEn(finanzas,1,'Total Gastos Variables');
   const rResultado=finFilaEn(finanzas,1,'Resultado(Ventas-Gastos-Ahorros)');
-  const rWkn=finFilaEn(facturacion,1,'Wkn Club');
-  const rML=finFilaEn(facturacion,1,'Mercado libre');
-
   const facMeses=finMesesDesde(rFacturacion,2);
   const gfMeses=finMesesDesde(rGastosFijos,2);
   const gvMeses=finMesesDesde(rGastosVar,2);
   const resMeses=finMesesDesde(rResultado,2);
-  const wknMeses=finMesesDesde(rWkn,2);
-  const mlMeses=finMesesDesde(rML,2);
+
+  // Facturación por canal: en vivo desde el Sheet Ventas (Wkn Club directo + Salidas ML ×
+  // precio + ajustes manuales) en vez del Excel de Adriana, que ya no mantiene nadie.
+  // Si por algo falla la carga en vivo, cae de respaldo al Excel para no dejar la tabla vacía.
+  let wknMeses, mlMeses;
+  if(FIN_CANALES_LIVE){
+    wknMeses=[];mlMeses=[];
+    for(let m=0;m<12;m++){
+      const key=ANIO_ACTUAL+'-'+(m+1).toString().padStart(2,'0');
+      wknMeses.push({budget:0,real:FIN_CANALES_LIVE.wknPorMes[key]||0});
+      mlMeses.push({budget:0,real:FIN_CANALES_LIVE.mlPorMes[key]||0});
+    }
+  }else{
+    const rWkn=finFilaEn(facturacion,1,'Wkn Club');
+    const rML=finFilaEn(facturacion,1,'Mercado libre');
+    wknMeses=finMesesDesde(rWkn,2);
+    mlMeses=finMesesDesde(rML,2);
+  }
 
   const mesIdx=Math.min(MES_ACTUAL_IDX,11);
   const facMes=facMeses[mesIdx]||{budget:0,real:0};
