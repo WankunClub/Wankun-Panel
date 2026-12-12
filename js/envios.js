@@ -140,7 +140,8 @@ const ENV_FLEX_HOY_KEY_PREFIX='flexhoy:';
 function envFlexHoyKey(tel,nombre){const t=(tel||'').toString().replace(/\D/g,'');return t?(ENV_FLEX_HOY_KEY_PREFIX+'tel:'+t):(ENV_FLEX_HOY_KEY_PREFIX+'nom:'+(nombre||'').trim().toLowerCase());}
 function envFlexHoyGetEstado(key){try{const raw=localStorage.getItem('wankun_envios_flex_hoy');const map=raw?JSON.parse(raw):{};return map[key]||{avisado:false};}catch(e){return{avisado:false};}}
 function envFlexHoySetEstado(key,estado){try{const raw=localStorage.getItem('wankun_envios_flex_hoy');const map=raw?JSON.parse(raw):{};map[key]=estado;localStorage.setItem('wankun_envios_flex_hoy',JSON.stringify(map));}catch(e){console.error(e);}}
-function enviosFlexHoyWaLink(tel,nombre){const num=tel.toString().replace(/\D/g,'');const full=num.startsWith('54')?num:'54'+num;const primer=(nombre||'').split(' ')[0];const msg='Hola '+primer+', te saluda Nacho desde Wankun Club, el alimento para tu mascota esta en camino';return 'https://wa.me/'+full+'?text='+encodeURIComponent(msg);}
+function enviosFlexHoyMensaje(c){const primer=(c.nombre||'').split(' ')[0];const lugar=[c.direccion,c.localidad].filter(Boolean).join(', ');let msg='Hola '+primer+', te saluda Nacho desde Wankun Club, el alimento '+(c.articulo||'')+' esta en camino, se entrega a partir de las 17 horas';if(lugar)msg+=' en '+lugar;return msg;}
+function enviosFlexHoyWaLink(c){const num=c.telefono.toString().replace(/\D/g,'');const full=num.startsWith('54')?num:'54'+num;return 'https://wa.me/'+full+'?text='+encodeURIComponent(enviosFlexHoyMensaje(c));}
 function enviosFlexHoyEsHoy(fechaStr){const f=parseFecha(fechaStr);if(!f)return false;const hoy=new Date();return f.getFullYear()===hoy.getFullYear()&&f.getMonth()===hoy.getMonth()&&f.getDate()===hoy.getDate();}
 async function enviosFlexHoyCargar(){
   const fRows=await fetchCSV('Flex meli');
@@ -153,9 +154,11 @@ async function enviosFlexHoyCargar(){
     const nombre=(r['NOMBRE']||'').trim();if(!nombre)return;
     const tel=(r['TELEFONO']||'').toString().trim();
     const articulo=getCol(r,'REFERNCIA','Alimento publicado ML');
+    const direccion=(r['DIRECCION']||'').trim();
+    const localidad=(r['LOCALIDAD']||'').trim();
     const key=envFlexHoyKey(tel,nombre);
     if(vistos[key])return;vistos[key]=true;
-    lista.push({nombre,telefono:tel,articulo});
+    lista.push({nombre,telefono:tel,articulo,direccion,localidad});
   });
   lista.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
   enviosFlexHoyData=lista.map(c=>{const key=envFlexHoyKey(c.telefono,c.nombre);const est=envFlexHoyGetEstado(key);return{...c,key,avisado:est.avisado};});
@@ -187,7 +190,7 @@ function enviosFlexHoyFiltrar(){
     <span style="font-size:12px">${c.articulo||'--'}</span>
     <span style="font-family:'DM Mono',monospace;font-size:12px">${c.telefono||'--'}</span>
     <span style="text-align:center"><input type="checkbox" ${c.avisado?'checked':''} onchange="enviosFlexHoyToggle('${c.key}')" style="width:18px;height:18px;cursor:pointer"></span>
-    ${c.telefono?`<a class="wa-link" href="${enviosFlexHoyWaLink(c.telefono,c.nombre)}" target="_blank" onclick="event.stopPropagation();enviosFlexHoyMarcarAvisado('${c.key}')">WA</a>`:'<span style="color:var(--gris-dark);font-size:12px">--</span>'}
+    ${c.telefono?`<a class="wa-link" href="${enviosFlexHoyWaLink(c)}" target="_blank" onclick="event.stopPropagation();enviosFlexHoyMarcarAvisado('${c.key}')">WA</a>`:'<span style="color:var(--gris-dark);font-size:12px">--</span>'}
   </div>`).join('');
   enviosMetricas();
 }
