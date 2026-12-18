@@ -1,11 +1,14 @@
 // ── CAMPAÑA FIN DE AÑO ────────────────────────────────────────────────────────
 // Lista de TODOS los clientes que compraron al menos una vez por el canal directo
 // (hoja Ventas), ordenados de mayor a menor cantidad de compras, con boton de WA
-// para mandar el mensaje de fin de año. Identidad de cliente: telefono cuando existe
-// (unico ID confiable, igual criterio que Recompras/Analisis clientes), nombre normalizado
-// como respaldo para compras viejas sin telefono.
+// para mandar el mensaje de fin de año.
+// Corte 16/6/2026: desde esa fecha el telefono es el ID inequivoco del cliente
+// (antes, sin telefono confiable, agrupar por nombre genera falsos duplicados/fusiones
+// -- mismo criterio que Analisis clientes). Por eso solo se cuentan compras con
+// fecha >= 16/6/2026 Y con telefono valido; lo de antes no entra en el conteo.
 let cfaTodos=[];
 const CFA_ENVIADO_KEY='wankun_cfa_enviado_finano2026';
+const CFA_CORTE=new Date(2026,5,16); // 16/6/2026
 
 async function cfaCargar(){
   const st=document.getElementById('cfa-status');
@@ -13,18 +16,19 @@ async function cfaCargar(){
   try{
     const rows=await fetchCSV('Ventas');
     const normTel=t=>(t||'').toString().replace(/\D/g,'');
-    const normNom=s=>(s||'').toString().trim().toLowerCase();
     const hist={};
     rows.forEach(r=>{
       const nom=(r['CLIENTE']||r['Cliente']||'').trim();
       if(!nom)return;
+      const f=parseFecha(r['FECHA']||r['Fecha']||'');
+      if(!f||isNaN(f)||f<CFA_CORTE)return; // solo desde el corte del telefono como ID
       const telHeader=getCol(r,'TELEFONO','Teléfono','TELÉFONO','Telefono','telefono','Cel','Celular');
       const telColK=(r['_col10']||'').toString();
       const telRaw=(telHeader||(/\d{6,}/.test(telColK)?telColK:'')).toString().trim();
       const telN=normTel(telRaw);
-      const key=telN&&telN.length>=8?('T:'+telN):('N:'+normNom(nom));
-      if(!hist[key])hist[key]={nombre:nom,telefono:'',localidad:'',nCompras:0};
-      if(telRaw&&!hist[key].telefono)hist[key].telefono=telRaw;
+      if(!telN||telN.length<8)return; // sin telefono valido no hay ID confiable -> no entra
+      const key='T:'+telN;
+      if(!hist[key])hist[key]={nombre:nom,telefono:telRaw,localidad:'',nCompras:0};
       if(!hist[key].localidad&&(r['Barrio/Localidad']||r['Localidad']))hist[key].localidad=r['Barrio/Localidad']||r['Localidad'];
       hist[key].nCompras++;
     });
