@@ -37,6 +37,7 @@
     <div class="nav-item" onclick="irA('ruta')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/></svg>Hoja de ruta</div>
     <div class="nav-section">Marketing</div>
     <div class="nav-item" onclick="irA('marketing')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.99 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.92 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 8.91a16 16 0 0 0 5.61 5.61l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Agente Marketing</div>
+    <div class="nav-item" onclick="irA('finano')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M12 8s-2.5-5-5.5-5S4 5 4 6.5 5.5 8 7 8M12 8s2.5-5 5.5-5S20 5 20 6.5 18.5 8 17 8"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Campaña Fin de Año</div>
     <div class="nav-section">Sistema</div>
     <div class="nav-item" onclick="irA('stock')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>Stock</div>
     <div class="nav-item" onclick="irA('roadmap')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Roadmap</div>
@@ -332,6 +333,46 @@ Vamos Argentina!</div>
         <div class="table-head" style="grid-template-columns:1fr 120px 140px 140px 120px 80px"><span>Nombre</span><span>Localidad</span><span>Direccion</span><span>Telefono</span><span>Articulo</span><span>WA</span></div>
         <div class="table-body" id="cl-table"></div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- CAMPAÑA FIN DE AÑO -->
+<div class="page" id="page-finano">
+  <div class="conn-card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <span style="font-size:14px;font-weight:600">Google Sheets</span>
+      <span class="conn-status conn-err" id="cfa-status">Sin conectar</span>
+      <button class="btn btn-primary" onclick="cfaCargar()" style="margin-left:auto">Cargar clientes</button>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">🎄 Mensaje de fin de año (editable, [Nombre] se reemplaza solo)</div>
+      <div class="msg-template" id="cfa-msg-text" contenteditable="true">¡Hola [Nombre]! 🐾 es importante para nosotros decirte que:
+Seguimos trabajando con total normalidad todo el verano.
+Te sugerimos adelantar tu pedido estos días para asegurarte el stock antes de Navidad/Año Nuevo.
+Y sobre todo, ¡gracias por hacer crecer el Club durante todo el año!
+¡Felices fiestas de parte de todo el equipo Wankun Club! 🎄🐶</div>
+      <button class="btn" onclick="cfaCopiarMsg()">Copiar mensaje</button>
+    </div>
+  </div>
+  <div class="card" id="cfa-panel" style="display:none">
+    <div class="filtros">
+      <div class="filtro-group"><label>Mínimo de compras</label><select id="cfa-min" onchange="cfaFiltrar()">
+        <option value="1" selected>Todos (1+)</option>
+        <option value="2">2+</option>
+        <option value="3">3+</option>
+        <option value="5">5+</option>
+        <option value="10">10+</option>
+      </select></div>
+    </div>
+    <div class="metrics-row" id="cfa-metrics" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0"></div>
+    <div class="results-header">
+      <span style="font-size:14px;font-weight:600">Clientes ordenados por cantidad de compras</span>
+      <div class="btn-row"><button class="btn" onclick="cfaExportar()">CSV</button></div>
+    </div>
+    <div class="table-wrap">
+      <div class="table-head" style="grid-template-columns:1fr 120px 90px 70px 100px"><span>Nombre</span><span>Localidad</span><span>Compras</span><span>WA</span><span>Estado</span></div>
+      <div class="table-body" id="cfa-table"></div>
     </div>
   </div>
 </div>
@@ -870,6 +911,7 @@ Vamos Argentina!</div>
 <script src="js/finanzas.js?v=20261209b"></script>
 <script src="js/ventas.js?v=20261207"></script>
 <script src="js/clientes.js?v=20261207"></script>
+<script src="js/campana-finano.js?v=20261218"></script>
 <script src="js/envios.js?v=202612122"></script>
 <script src="js/recompras.js?v=20261207g"></script>
 <script src="js/migracion.js?v=20261207"></script>
