@@ -177,7 +177,9 @@ function hrRenderHoja(quien){
   const P=hrDe(quien);if(!P.length){card.style.display='none';return;}
   card.style.display='block';
   const links=hrLinksMaps(quien);
-  document.getElementById('hr-maps-'+quien).innerHTML=links.map((u,i)=>'<a class="hr-maps-btn" href="'+u+'" target="_blank" rel="noopener">Abrir en Google Maps'+(links.length>1?' — tramo '+(i+1):'')+'</a>').join('');
+  document.getElementById('hr-maps-'+quien).innerHTML=links.length?
+    links.map((u,i)=>'<a class="hr-maps-btn" href="'+u+'" target="_blank" rel="noopener">Abrir en Google Maps'+(links.length>1?' — tramo '+(i+1):'')+'</a>').join(''):
+    '<span style="font-size:12px;color:#e0a526">Cargá la dirección de al menos una parada arriba para poder abrir el link de Google Maps.</span>';
   document.getElementById('hr-hoja-'+quien).innerHTML='<div class="hr-help">'+hrFmtFecha(hrFecha)+' · '+P.length+' paradas · salida desde Alta Golf Gracia 1984</div>'+
     P.map((p,i)=>'<div class="hr-stop"><div class="n">'+(i+1)+'</div><div><b>'+hrEsc(p.nombre)+'</b><div class="a">'+hrEsc([p.direccion,p.localidad].filter(Boolean).join(', ')||'Falta dirección')+'</div><div class="f">'+hrEsc(p.alimento||'Falta alimento')+'</div></div></div>').join('');
 }
