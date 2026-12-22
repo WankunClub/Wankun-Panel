@@ -687,6 +687,25 @@ Muchas gracias!</div>
     </div>
     <button class="btn btn-primary" onclick="analCargar()">Cargar análisis</button>
   </div>
+
+  <div class="card" style="border-left:4px solid #C9A84C">
+    <div class="results-header">
+      <div class="card-title" style="margin:0;color:#1A1A1A">🐾 Reactivación — El Duque (octubre 2026)</div>
+      <div class="btn-row">
+        <div class="filtro-group"><label>Estado</label><select id="react-oct-filtro" onchange="reactOctFiltrar()"><option value="pendiente">Sin avisar</option><option value="todos">Todos</option><option value="avisado">Ya avisado</option></select></div>
+        <span class="conn-status conn-err" id="react-oct-status" style="align-self:flex-end">Sin cargar</span>
+        <span style="font-size:12px;padding:4px 12px;border-radius:20px;background:#F5F0E8;color:#1A1A1A;font-weight:500;align-self:flex-end" id="react-oct-count">0 / 0 contactados</span>
+        <button class="btn btn-primary" onclick="reactOctCargar()" style="align-self:flex-end">Cargar</button>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--gris-dark);margin:4px 0 10px">Clientes que compraron en octubre 2026 y no volvieron a comprar (lista cargada desde el Sheet, pestaña "Reactivacion Oct 2026"). Tildá cada uno a medida que lo contactás — queda guardado en este navegador. Al abrir el WA, adjuntá a mano la placa del Duque (el link de WhatsApp no permite mandar la imagen sola).</div>
+    <div class="table-wrap">
+      <div class="table-head" style="grid-template-columns:1fr 70px 110px 1fr 70px 70px"><span>Cliente</span><span>Oct.</span><span>Teléfono</span><span>Producto</span><span>WA</span><span>✓</span></div>
+      <div class="table-body" id="react-oct-table" style="max-height:420px"></div>
+    </div>
+    <div style="font-size:12px;color:var(--gris-dark);margin-top:12px">Mensaje: "Hola [Nombre], ¿cómo anda tu perrito? Hace un tiempito que no sabemos nada y queríamos saber cómo están. Si necesitás que te volvamos a acercar el alimento, avisanos y lo coordinamos como siempre."</div>
+  </div>
+
   <div id="anal-panel" style="display:none">
     <div class="metrics-grid" id="anal-metrics"></div>
     <div class="card" style="border-left:4px solid #c0392b">
@@ -920,6 +939,7 @@ Vamos Argentina!</div>
 <script src="js/stock.js?v=20261207"></script>
 <script src="js/stock-vivo.js?v=20261207"></script>
 <script src="js/analisis-clientes.js?v=20261207"></script>
+<script src="js/reactivacion-oct.js?v=20261222"></script>
 <script src="js/cruce-ids.js?v=20261207"></script>
 <script src="js/hoja-ruta.js?v=20261219"></script>
 <script src="js/precios.js?v=20261207"></script>

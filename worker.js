@@ -26,6 +26,8 @@ const GID_MAP = {
   "Lista de precios": "417722906",
   "Salidas ML": "900012",
   "Ajustes Fin ML": "1199953555",
+  // Reactivación — lista estática de clientes de una tanda (sin datos en el repo)
+  "Reactivacion Oct 2026": "387000372",
 };
 
 const STOCK_SHEETS = ["Stock", "Meli", "Precios", "Movimientos"];
