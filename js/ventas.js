@@ -121,7 +121,7 @@ renderBarras('bar-inicio');
 setTimeout(cargarVentasLive,300);
 
 // ── SERIES HISTÓRICAS: día / semana / mes · canal / marca / zona · kg / $ ──────
-// Directo = hoja Ventas (kg y $ reales). Mercado Libre = hoja Flex meli (sin $; kg estimado por la referencia).
+// Directo = hoja Ventas (kg y $ reales). Mercado Libre = hoja ML Ventas (kg y $ reales, Flex + Colecta combinados).
 let SER_DIR=[],SER_ML=[],SER_ML_OK=false,SER_ML_CARGANDO=false;
 const SER_COLORES=['#2d6a4f','#457b9d','#f2c14e','#c0392b','#8b5cf6','#e76f51','#1d3557','#74c69d'];
 function serKeyDia(f){return f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0')+'-'+String(f.getDate()).padStart(2,'0');}
@@ -142,24 +142,37 @@ function seriesSetDirecto(rows){
   try{cliRender();}catch(e){console.log('Clientes:',e);}
   seriesCargarML();
 }
-function serKgML(ref){
-  const r=(ref||'').toString().toLowerCase();
-  if(/pro ?plan|\bpp\b/.test(r))return 7.5;
-  if(/maxi|med|giant|rcmax/.test(r))return 15;
-  if(/mini/.test(r))return 3;
-  return 10; // línea veterinaria Royal Canin (diabetic, hypo, renal, urinary, gastro, hepatic…)
+// Marca a partir del título/SKU publicado en Mercado Libre (la hoja ML Ventas no trae columna "Marca").
+function mlMarcaDe(titulo,sku){
+  const s=((titulo||'')+' '+(sku||'')).toLowerCase();
+  for(const m of MARCAS_CANON){if(s.includes(m.toLowerCase()))return m;}
+  if(/\brc[a-z]/.test(s))return'Royal Canin';
+  if(/\bpp[a-z]|\bpro[a-z]*dog|\bpro[a-z]*cat/.test(s))return'Pro Plan';
+  if(/euka/.test(s))return'Eukanuba';
+  if(/\bop[a-z]*dog/.test(s))return'Old Prince';
+  if(/\bcp[a-z]*dog/.test(s))return'Club Performance';
+  if(/\buk[a-z]*dog|\buk[a-z]*cat/.test(s))return'Unik';
+  if(/\bex[a-z]*dog|\bexc[a-z]*cat/.test(s))return'Excellent';
+  if(/\bfw[a-z]*cat/.test(s))return'Fawna';
+  return'Sin marca';
 }
+// Ventas que no se concretaron (canceladas, devueltas, reembolsadas): no cuentan ni como kg ni como $.
+const ML_ESTADO_EXCLUIR=/cancelad|devuelto|devoluci[oó]n|mediaci[oó]n/i;
 async function seriesCargarML(){
   if(SER_ML_OK||SER_ML_CARGANDO)return;SER_ML_CARGANDO=true;
   try{
-    const fRows=await fetchCSV('Flex meli');
+    const mRows=await fetchCSV('ML Ventas');
     const hoy=new Date();hoy.setHours(23,59,59,999);
     SER_ML=[];
-    fRows.forEach(r=>{
-      const f=parseFecha(getCol(r,'Fecha compra','Fecha')||'');if(!f||isNaN(f)||f>hoy||f.getFullYear()<2025)return;
-      const ref=getCol(r,'REFERNCIA','REFERENCIA','Alimento publicado ML')||'';
-      const loc=getCol(r,'LOCALIDAD')||'';
-      SER_ML.push({f,kg:serKgML(ref),fac:null,canal:'Mercado Libre',marca:/pro ?plan|\bpp\b/i.test(ref)?'Pro Plan':'Royal Canin',zona:zonaGrupo(loc),loc:capWords(normLoc(loc))||'Sin dato'});
+    mRows.forEach(r=>{
+      const f=parseFecha(getCol(r,'Fecha venta')||'');if(!f||isNaN(f)||f>hoy||f.getFullYear()<2025)return;
+      const estado=(getCol(r,'Estado')||'').toString();
+      if(ML_ESTADO_EXCLUIR.test(estado))return;
+      const kg=parseFloat((getCol(r,'Kg total')||'0').toString().replace(',','.'))||0;
+      const fac=parseFac(getCol(r,'Total (ARS)')||0);
+      if(!kg&&!fac)return;
+      const sku=getCol(r,'SKU')||'',titulo=getCol(r,'Titulo')||'';
+      SER_ML.push({f,kg,fac,canal:'Mercado Libre',marca:mlMarcaDe(titulo,sku),zona:'Sin dato',loc:'Sin dato'});
     });
     SER_ML_OK=true;
   }catch(e){console.log('Series ML:',e);}
@@ -183,9 +196,8 @@ function serPeriodos(per){
 }
 function serKeyDe(f,per){return per==='dia'?serKeyDia(f):per==='semana'?serKeyDia(serLunes(f)):f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0');}
 function serFilas(med){
-  // En pesos solo hay datos del canal directo
   const c=(document.getElementById('ser-canal')||{}).value||'todos';
-  const base=med==='fac'?SER_DIR:SER_DIR.concat(SER_ML);
+  const base=SER_DIR.concat(SER_ML);
   return c==='todos'?base:base.filter(r=>r.canal===c);
 }
 function serMedia(arr){return arr.reduce((a,b)=>a+b,0)/arr.length;}
@@ -220,7 +232,7 @@ function seriesRender(){
   const nota=document.getElementById('ser-nota');
   let txt='Último punto = período en curso (incompleto). ';
   if(band)txt+='Banda gris: promedio de '+band.n+(per==='mes'?' meses':per==='semana'?' semanas':' días hábiles')+' cerrados ± 3 desvíos ('+serFmt(band.lo,med)+' a '+serFmt(band.hi,med)+'). Punto rojo = fuera de la banda. ';
-  txt+=med==='fac'?'En pesos solo entra el canal directo: la hoja Flex meli no tiene montos.':(SER_ML_OK?'Mercado Libre en kg es estimado según la referencia (Maxi/Medium 15 kg, línea veterinaria 10 kg, Pro Plan 7,5 kg).':'Cargando Mercado Libre…');
+  txt+=SER_ML_OK?'Mercado Libre incluye Flex y Colecta, con kg y $ reales (no estimado).':'Cargando Mercado Libre…';
   if(nota)nota.textContent=txt;
   el.innerHTML=serChartSVG(P,series,dim==='total'?band:null,med,per)+(dim!=='total'&&band?'<div style="font-size:11px;color:var(--gris-dark);margin-top:4px">La banda de control se ve en "Abrir por: Total".</div>':'');
   seriesComparativo(med,dim);
@@ -305,11 +317,6 @@ function baseRender(){
   const el=document.getElementById('base-chart');if(!el||!SER_DIR.length)return;
   const med=document.getElementById('base-medida').value;
   const canalSel=document.getElementById('base-canal');
-  if(canalSel){
-    const esFac=med==='fac';
-    Array.from(canalSel.options).forEach(o=>{o.disabled=esFac&&o.value!=='Directo';});
-    if(esFac)canalSel.value='Directo';
-  }
   const canal=canalSel?canalSel.value:'Directo';
   const hoy=new Date(),kHoy=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0');
   const M=baseMeses(med,canal);
@@ -354,7 +361,7 @@ function baseRender(){
   svg+='</svg>';
   el.innerHTML='<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--gris-dark);margin-bottom:6px"><span><span style="display:inline-block;width:14px;height:3px;background:#1d3557;vertical-align:3px"></span> Real por día de venta</span><span><span style="display:inline-block;width:14px;border-top:2px dashed #6c757d;vertical-align:3px"></span> Esperado (tendencia)</span><span><span style="display:inline-block;width:10px;height:10px;background:#74c69d;opacity:.4;vertical-align:-1px"></span> Banda normal ± 3 desvíos</span><span>Punto blanco = mes en curso</span></div>'+svg;
   const nota=document.getElementById('base-nota');
-  if(nota)nota.innerHTML='Base: '+n+' meses cerrados (los últimos, hasta 18). Se mide <b>por día de venta</b> para poder comparar el mes en curso con los cerrados. Como el negocio viene creciendo, el promedio se calcula sobre la línea de tendencia (crece '+fv(b)+' por día cada mes) y los desvíos se miden contra esa línea. Con promedio plano, sin tendencia, la banda daría '+fv(Math.max(0,my-3*sdPlano))+' a '+fv(my+3*sdPlano)+', tan ancha que nada sale de ella. Regla de Adri: si varios meses seguidos quedan fuera de la banda, el comportamiento cambió y hay que recalcular. '+(med==='fac'?'En pesos solo hay dato de canal directo (Mercado Libre no registra $).':'Canal: '+canal+'.');
+  if(nota)nota.innerHTML='Base: '+n+' meses cerrados (los últimos, hasta 18). Se mide <b>por día de venta</b> para poder comparar el mes en curso con los cerrados. Como el negocio viene creciendo, el promedio se calcula sobre la línea de tendencia (crece '+fv(b)+' por día cada mes) y los desvíos se miden contra esa línea. Con promedio plano, sin tendencia, la banda daría '+fv(Math.max(0,my-3*sdPlano))+' a '+fv(my+3*sdPlano)+', tan ancha que nada sale de ella. Regla de Adri: si varios meses seguidos quedan fuera de la banda, el comportamiento cambió y hay que recalcular. '+'Canal: '+canal+'.';
 }
 
 // ── CLIENTES: a quién le tocaba volver este mes y si volvió ─────────────────
